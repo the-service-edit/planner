@@ -19,7 +19,7 @@
   --ink:#2b2926; --muted:#8a8378; --faint:#cfc9bf; --hair:#e7e2d9; --rule:#bdb6aa;
   --wknd:#f6f3ee; --sand:#ece6da; --clay:#b3573b; --blush:#fbede7; --input:#f7f3ea; --past:#b9b2a6; --pastfill:#f4f1eb;
   --c1:#f6dde1; --d1:#a03b4c; --c2:#e6def3; --d2:#5f4690; --c3:#d9e8f6; --d3:#2c5a88; --c4:#f9e7c4; --d4:#8f560a;
-  --c5:#cfeae4; --d5:#1f6a60; --c6:#e2eccb; --d6:#546b1e; --c7:#dce1e7; --d7:#3c4856; --c8:#f6efbb; --d8:#6e6508;
+  --c5:#cfeae4; --d5:#1f6a60; --c6:#e2eccb; --d6:#546b1e; --c7:#dce1e7; --d7:#3c4856; --c8:#f6efbb; --d8:#6e6508; --c9:#cdeed7; --d9:#1b6b3c;
   --serif:Georgia,"Times New Roman",serif; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --row:26px; --rowfont:13px;
 }
@@ -40,7 +40,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;margin:2px 0 0}
 .sub{font-size:13px;color:var(--muted);margin-top:2px}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:0 14px;min-height:40px;font-size:15px}
+.btn{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:0 14px;min-height:40px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .btn:active{background:var(--input)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.danger{border-color:var(--clay);color:var(--clay)}
@@ -81,10 +81,11 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 /* one state per day — the same rule the spreadsheet uses */
 .s1{background:var(--c1);color:var(--d1)}.s2{background:var(--c2);color:var(--d2)}.s3{background:var(--c3);color:var(--d3)}.s4{background:var(--c4);color:var(--d4)}
 .s5{background:var(--c5);color:var(--d5)}.s6{background:var(--c6);color:var(--d6)}.s7{background:var(--c7);color:var(--d7)}.s8{background:var(--c8);color:var(--d8)}
+.s14{background:var(--c9);color:var(--d9)}
 .s9{background:var(--sand);color:var(--ink)}.s10{background:var(--blush);color:var(--clay)}
 .day.s11{background:var(--wknd)}.mini .s11{color:var(--muted)}
 .s12{background:var(--pastfill);color:var(--past)}.s13{color:var(--past)}
-.day.s1 .w,.day.s2 .w,.day.s3 .w,.day.s4 .w,.day.s5 .w,.day.s6 .w,.day.s7 .w,.day.s8 .w,.day.s10 .w,.day.s12 .w,.day.s13 .w{color:inherit;opacity:.8}
+.day.s1 .w,.day.s2 .w,.day.s3 .w,.day.s4 .w,.day.s5 .w,.day.s6 .w,.day.s7 .w,.day.s8 .w,.day.s14 .w,.day.s10 .w,.day.s12 .w,.day.s13 .w{color:inherit;opacity:.8}
 .mini button.today{background:var(--ink);color:#fff;font-weight:700}
 .day.today .n,.day.today .w{background:var(--ink);color:#fff;opacity:1;align-self:stretch;display:flex;align-items:center}
 .day.today .n{justify-content:flex-end}.day.today .w{margin-right:8px;padding-left:1px}
@@ -126,6 +127,8 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .inline{display:flex;gap:8px;margin-top:10px}
 .inline .in{flex:1}
 textarea.in{min-height:130px;resize:vertical;line-height:1.4;font-family:inherit}
+#dv-img{display:block;max-width:100%;max-height:70vh;border-radius:10px;margin-bottom:10px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:0 7px;background:#fff;align-self:flex-start}
 
 /* ---- touch sizes */
 @media (pointer:coarse){:root{--row:34px;--rowfont:14.5px}:where(.mini) button{height:28px;font-size:13.5px}}
@@ -247,6 +250,14 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <div class="inline"><input id="dv-new" class="in" type="text" maxlength="200" autocomplete="off" placeholder="Add a to-do" aria-label="Add a to-do"><button id="dv-new-go" class="btn primary" type="button">Add</button></div>
       <h4>NOTES</h4>
       <textarea id="dv-note" class="in" maxlength="1000" placeholder="Anything to remember for this day" aria-label="Notes for this day"></textarea>
+      <h4>PHOTO OF THE DAY</h4>
+      <img id="dv-img" alt="Photo for this day" hidden>
+      <p id="dv-photo-msg" class="empty"></p>
+      <div class="inline">
+        <label id="dv-file-label" class="btn" for="dv-file">Add a photo</label>
+        <input id="dv-file" type="file" accept="image/*" hidden>
+        <button id="dv-photo-del" class="btn danger" type="button" hidden>Remove photo</button>
+      </div>
     </div>
     <p class="foot">Tap any day to add or change what's on. Use Week and Day for to-dos and notes. Everything saves by itself and appears on your other devices.</p>
   </main>
@@ -268,7 +279,10 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
     <div id="f-cats" class="chips"></div>
     <label class="check"><input id="f-multi" type="checkbox"> Goes for more than one day</label>
     <div id="f-end-wrap" hidden><label class="f" for="f-end">Last day</label><input id="f-end" class="in" type="date"></div>
-    <label class="check"><input id="f-yearly" type="checkbox"> Every year (birthdays, anniversaries)</label>
+    <label class="f" for="f-repeat">Repeats</label>
+    <select id="f-repeat" class="in"></select>
+    <div id="f-until-wrap" hidden><label class="f" for="f-until">Until (leave empty to keep going)</label><input id="f-until" class="in" type="date">
+      <p id="f-rep-hint" style="font-size:13px;color:var(--muted);margin:8px 0 0" hidden>Changing this changes every repeat. To stop it from a certain date, set Until.</p></div>
   </div>
   <label class="check" id="f-done-wrap" hidden><input id="f-done" type="checkbox"> Done</label>
   <div id="f-err" class="err"></div>
@@ -304,7 +318,9 @@ const MONTHS = ["January","February","March","April","May","June","July","August
 const WD = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const WDLONG = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const DEFAULTS = {year:2027, firstMonth:1, weekStart:"mon", holidays:"wa", shade:true, fade:true,
-  cats:["Birthday","Family","Work","Deadline","Travel","Health","Home","Goal"]};
+  cats:["Birthday","Family","Work","Deadline","Travel","Health","Home","Goal","Finance"]};
+const withDefaults = o => { const r = {...DEFAULTS, ...(o || {})}; r.cats = DEFAULTS.cats.map((d, i) => (Array.isArray(r.cats) && typeof r.cats[i] === "string" ? r.cats[i] : d)); return r; };
+const catState = c => (c >= 1 && c <= 8 ? c : c === 9 ? 14 : 9);          // style class for a colour: 1-8, Finance, or "other"
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -348,30 +364,39 @@ function holidays(y, region){
 }
 
 /* ---------- the year model: which entries land on which day ---------- */
+const repOf = en => en.repeat || (en.yearly ? "yearly" : "none");
+function nthWeekday(y, m, w, k){ const f = dnum(y, m, 1); let a = f + ((w - wd(f) + 7) % 7) + 7 * (k - 1); if (parts(a).m !== m) a -= 7; return a; }   // k = 5 means the last one
+function occStart(en, n){                                                    // start of the repeat that could cover day n
+  const s0 = fromIso(en.start), r = repOf(en); if (s0 == null || n < s0) return null;
+  const q = parts(s0), p = parts(n); let a = s0;
+  if (r === "weekly" || r === "fortnightly" || r === "fourweekly"){ const step = r === "weekly" ? 7 : r === "fortnightly" ? 14 : 28; a = s0 + Math.floor((n - s0) / step) * step; }
+  else if (r === "monthly" || r === "monthly_nth"){
+    const at = (y, m) => r === "monthly" ? dnum(y, m, Math.min(q.d, mlen(y, m))) : nthWeekday(y, m, wd(s0), Math.ceil(q.d / 7));
+    a = at(p.y, p.m); if (a > n) a = p.m === 1 ? at(p.y - 1, 12) : at(p.y, p.m - 1);
+  } else if (r === "yearly"){
+    const at = y => dnum(y, q.m, Math.min(q.d, mlen(y, q.m)));
+    a = at(p.y); if (a > n) a = at(p.y - 1);
+  }
+  if (a < s0 || (en.until && a > fromIso(en.until))) return null;
+  return a;
+}
+function occursOn(en, n){ const a = occStart(en, n); if (a == null) return false; const s0 = fromIso(en.start); return n <= a + (en.end ? Math.max(0, fromIso(en.end) - s0) : 0); }
+
 function buildYear(settings, entries, today){
   const s = settings, months = [];
   for (let k = 0; k < 12; k++) months.push({y: s.year + Math.floor((s.firstMonth - 1 + k) / 12), m: (s.firstMonth - 1 + k) % 12 + 1});
   const first = dnum(months[0].y, months[0].m, 1), last = dnum(months[11].y, months[11].m, mlen(months[11].y, months[11].m));
   const hol = new Map([...holidays(s.year + 1, s.holidays), ...holidays(s.year, s.holidays)]);
   const days = new Map();
-  for (let n = first; n <= last; n++) days.set(n, {items: [], hol: hol.get(n) || ""});
-  const list = [...entries].filter(e => !e.kind || e.kind === "event").sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : (a.updated || "") < (b.updated || "") ? -1 : 1));
-  for (const en of list){
-    const s0 = fromIso(en.start); if (s0 == null || !en.text) continue;
-    const span = en.end ? Math.max(0, fromIso(en.end) - s0) : 0;
-    let a = s0;
-    if (en.yearly){
-      const p = parts(s0), yr = s.year + (p.m >= s.firstMonth ? 0 : 1);
-      a = dnum(yr, p.m, Math.min(p.d, mlen(yr, p.m)));
-      if (a < s0) continue;
-    }
-    for (let n = Math.max(a, first); n <= Math.min(a + span, last); n++) days.get(n).items.push(en);
-  }
-  for (const [n, d] of days){
-    const cat = d.items.reduce((c, en) => Math.min(c, en.cat >= 1 && en.cat <= 8 ? en.cat : 9), 99);
-    d.text = [d.hol, ...d.items.map(en => en.text)].filter(Boolean).join("  ·  ");
-    d.state = s.fade && n < today ? ((d.items.length || d.hol) ? 12 : 13) : cat < 99 ? cat : d.hol ? 10 : (s.shade && wd(n) >= 5) ? 11 : 0;
+  const list = [...entries].filter(e => (!e.kind || e.kind === "event") && e.text && fromIso(e.start) != null && fromIso(e.start) <= last)
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : (a.created || a.updated || "") < (b.created || b.updated || "") ? -1 : 1));
+  for (let n = first; n <= last; n++){
+    const d = {items: list.filter(en => occursOn(en, n)), hol: hol.get(n) || ""};
+    const pr = d.items.reduce((c, en) => Math.min(c, en.cat >= 1 && en.cat <= 9 ? en.cat : 10), 99);     // highest colour in the list wins
+    d.text = [d.hol, ...d.items.map(en => en.text)].filter(Boolean).join("  \u00b7  ");
+    d.state = s.fade && n < today ? ((d.items.length || d.hol) ? 12 : 13) : pr < 99 ? catState(pr) : d.hol ? 10 : (s.shade && wd(n) >= 5) ? 11 : 0;
     d.today = n === today;
+    days.set(n, d);
   }
   return {months, first, last, days};
 }
@@ -385,13 +410,7 @@ function dayInfo(n){
     const k = kindOf(en);
     if (k === "task"){ if (s0 === n) out.tasks.push(en); continue; }
     if (k === "note"){ if (s0 === n) out.note = en; continue; }
-    const span = en.end ? Math.max(0, fromIso(en.end) - s0) : 0;
-    if (!en.yearly){ if (n >= s0 && n <= s0 + span) out.events.push(en); continue; }
-    const q = parts(s0);
-    for (const yr of [p.y, p.y - 1]){
-      const a = dnum(yr, q.m, Math.min(q.d, mlen(yr, q.m)));
-      if (a >= s0 && n >= a && n <= a + span){ out.events.push(en); break; }
-    }
+    if (en.text && occursOn(en, n)) out.events.push(en);
   }
   const by = (a, b) => ((a.created || a.updated || "") < (b.created || b.updated || "") ? -1 : 1);
   out.events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : by(a, b))); out.tasks.sort(by);
@@ -403,7 +422,7 @@ const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7)
 let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0;
 const cacheName = () => "yag:" + KEY.slice(0, 10);
 function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
-function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = {...DEFAULTS, ...c.settings}; entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; return true; } } catch (e) {} return false; }
+function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; return true; } } catch (e) {} return false; }
 async function rpc(fn, args){
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer " + SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)});
   if (!r.ok){ let msg = "error"; try { msg = (await r.json()).message || msg; } catch (e) {} const err = new Error(msg); err.server = true; throw err; }
@@ -419,7 +438,7 @@ function setStatus(){
 function applyOp(op){
   if (op.type === "save") entries.set(op.entry.id, op.entry);
   else if (op.type === "delete") entries.delete(op.id);
-  else if (op.type === "settings") settings = {...DEFAULTS, ...op.settings};
+  else if (op.type === "settings") settings = withDefaults(op.settings);
 }
 function queue(op){
   const keep = flushing ? 1 : 0;                                   // never touch the one being sent right now
@@ -451,9 +470,10 @@ async function refresh(){
   try {
     const data = await rpc("yag_load", {p_key:KEY});
     online = true; loadedOnce = true;
+    if (!photoBusy){ photoDays = new Set(data.photos || []); for (const k of [...photoCache.keys()]) if (!photoDays.has(k)) photoCache.delete(k); }
     if (!pending.length){
-      settings = {...DEFAULTS, ...(data.settings || {})};
-      entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, created:e.created, updated:e.updated}]));
+      settings = withDefaults(data.settings);
+      entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, created:e.created, updated:e.updated}]));
       saveCache(); render();
     }
   } catch (e) {
@@ -465,7 +485,7 @@ async function refresh(){
 
 /* ---------- drawing ---------- */
 const shortDate = n => { const p = parts(n); return p.d + " " + MONTHS[p.m - 1].slice(0, 3); };
-function evButton(en, n){ const b = el("button", "ev s" + (en.cat >= 1 && en.cat <= 8 ? en.cat : 9), en.text); b.type = "button"; b.onclick = () => { openDay(n); fillForm(en); }; return b; }
+function evButton(en, n){ const b = el("button", "ev s" + catState(en.cat), en.text); b.type = "button"; b.onclick = () => { openDay(n); fillForm(en); }; return b; }
 function taskRow(en, n){
   const r = el("div", "task" + (en.done ? " done" : "")), box = el("button", "box", en.done ? "\u2713" : ""), tx = el("button", "tx", en.text);
   box.type = tx.type = "button"; box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!en.done)); box.setAttribute("aria-label", (en.done ? "Done: " : "Not done: ") + en.text);
@@ -492,7 +512,7 @@ function render(){
 
   const key = $("key"); key.textContent = "";
   const addKey = (cls, label) => { const s = el("span"); const i = el("i", cls); s.append(i, document.createTextNode(label)); key.append(s); };
-  settings.cats.forEach((c, i) => addKey("s" + (i + 1), c || "Colour " + (i + 1)));
+  settings.cats.forEach((c, i) => addKey("s" + catState(i + 1), c || "Colour " + (i + 1)));
   addKey("s9", "Other"); if (settings.holidays !== "off") addKey("s10", "Public holiday");
 
   const jump = $("jump"), box = $("months"); jump.textContent = ""; box.textContent = "";
@@ -539,6 +559,7 @@ function renderWeek(today){
     const d = dayInfo(n), p = parts(n), card = el("section", "wday" + (n === today ? " is-today" : "") + (settings.shade && wd(n) >= 5 ? " we" : ""));
     const h = el("button", "h"); h.type = "button"; h.append(el("strong", "", WDLONG[wd(n)]), el("span", "", p.d + " " + MONTHS[p.m - 1].slice(0, 3))); h.setAttribute("aria-label", "Open " + longDate(n)); h.onclick = () => setView("day", n);
     card.append(h);
+    if (photoDays.has(iso(n))) card.append(el("span", "tag", "Photo"));
     if (d.hol) card.append(el("div", "holi", d.hol));
     d.events.forEach(en => card.append(evButton(en, n)));
     d.tasks.forEach(en => card.append(taskRow(en, n)));
@@ -553,7 +574,50 @@ function renderWeek(today){
   sum.append(bar, t1);
   if (busiest != null){ const t2 = el("span"); t2.append(document.createTextNode("Busiest day: "), el("b", "", WDLONG[wd(busiest)])); sum.append(t2); }
 }
-let dayDrawn = 0;
+let dayDrawn = 0, photoDays = new Set();
+const photoCache = new Map(), photoLoading = new Set(); let photoBusy = false;
+function drawPhoto(n, msg){
+  const key = iso(n), img = $("dv-img"), has = photoCache.has(key);
+  img.hidden = !has; if (has) img.src = photoCache.get(key);
+  $("dv-photo-del").hidden = !has; $("dv-photo-del").textContent = "Remove photo"; $("dv-photo-del").dataset.sure = "";
+  $("dv-file-label").textContent = has ? "Change photo" : "Add a photo";
+  $("dv-photo-msg").textContent = msg != null ? msg : has ? "" : photoDays.has(key) ? "Loading photo\u2026" : "No photo for this day yet.";
+  if (!has && photoDays.has(key) && msg == null && !photoLoading.has(key)){
+    photoLoading.add(key);
+    rpc("yag_get_photo", {p_key:KEY, p_day:key}).then(b64 => { photoLoading.delete(key); if (b64) photoCache.set(key, "data:image/jpeg;base64," + b64); else photoDays.delete(key); if (cursor === n && view === "day") drawPhoto(n); })
+      .catch(() => { photoLoading.delete(key); if (cursor === n && view === "day") drawPhoto(n, "Couldn't load the photo. Check your internet."); });
+  }
+}
+function shrink(file, max, quality){                                         // resize on the device before sending
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", quality)); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable")); };
+    im.src = url;
+  });
+}
+async function addPhoto(file){
+  const n = cursor, key = iso(n); if (!file) return;
+  drawPhoto(n, "Saving photo\u2026"); photoBusy = true;
+  try {
+    let data = await shrink(file, 1400, 0.82);
+    if (data.length > 1000000) data = await shrink(file, 1000, 0.7);
+    await rpc("yag_save_photo", {p_key:KEY, p_day:key, p_b64:data.split(",")[1]});
+    photoCache.set(key, data); photoDays.add(key); if (cursor === n) drawPhoto(n);
+  } catch (e) {
+    if (cursor === n) drawPhoto(n, e.message === "unreadable" ? "That file isn't a photo this device can read. Try another one." : "Couldn't save the photo. Check your internet and try again.");
+  }
+  photoBusy = false;
+}
+async function removePhoto(){
+  const n = cursor, key = iso(n), b = $("dv-photo-del");
+  if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Tap again to remove"; return; }
+  try { await rpc("yag_delete_photo", {p_key:KEY, p_day:key}); photoCache.delete(key); photoDays.delete(key); if (cursor === n) drawPhoto(n); }
+  catch (e) { if (cursor === n) drawPhoto(n, "Couldn't remove the photo. Check your internet and try again."); }
+}
 function renderDay(today){
   const n = cursor, d = dayInfo(n), p = parts(n);
   $("title").textContent = WDLONG[wd(n)] + " " + p.d + " " + MONTHS[p.m - 1];
@@ -568,6 +632,7 @@ function renderDay(today){
   $("dv-prog").textContent = d.tasks.length ? dn + " of " + d.tasks.length + " done" : "";
   const note = $("dv-note");
   if (document.activeElement !== note || dayDrawn !== n) note.value = d.note ? d.note.text : "";   // never overwrite what is being typed
+  if (dayDrawn !== n || photoDays.has(iso(n)) !== (photoCache.has(iso(n)) || photoLoading.has(iso(n)))) drawPhoto(n);
   dayDrawn = n;
 }
 function saveNote(){
@@ -598,10 +663,20 @@ function stepBy(dir){
 let sheetDay = null, editing = null, formCat = 0, formKind = "event";
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
 const longDate = n => { const p = parts(n); return WDLONG[wd(n)] + " " + p.d + " " + MONTHS[p.m - 1] + " " + p.y; };
+const ORD = k => k + (k % 10 === 1 && k !== 11 ? "st" : k % 10 === 2 && k !== 12 ? "nd" : k % 10 === 3 && k !== 13 ? "rd" : "th");
+const REP_SHORT = {weekly:"every week", fortnightly:"every 2 weeks", fourweekly:"every 4 weeks", monthly:"every month", monthly_nth:"every month", yearly:"every year"};
+function drawRepeat(value){
+  const sel = $("f-repeat"), n = fromIso($("f-start").value) || sheetDay, p = parts(n), day = WDLONG[wd(n)], k = Math.ceil(p.d / 7);
+  const opts = [["none", "Doesn't repeat"], ["weekly", "Every week on " + day], ["fortnightly", "Every 2 weeks on " + day], ["fourweekly", "Every 4 weeks on " + day],
+    ["monthly", "Every month on the " + ORD(p.d)], ["monthly_nth", "Every month on the " + (k === 5 ? "last" : ORD(k)) + " " + day], ["yearly", "Every year on " + p.d + " " + MONTHS[p.m - 1]]];
+  const keep = value || sel.value || "none"; sel.textContent = "";
+  opts.forEach(([v, t]) => { const o = el("option", "", t); o.value = v; sel.append(o); }); sel.value = keep;
+  $("f-until-wrap").hidden = sel.value === "none"; $("f-rep-hint").hidden = !(editing && repOf(editing) !== "none");
+}
 function drawCats(){
   const box = $("f-cats"); box.textContent = "";
   const mk = (i, label, cls) => { const b = el("button", cls, label); b.type = "button"; b.setAttribute("aria-pressed", String(formCat === i)); b.onclick = () => { formCat = i; drawCats(); }; box.append(b); };
-  mk(0, "None", "none"); settings.cats.forEach((c, i) => mk(i + 1, c || "Colour " + (i + 1), "s" + (i + 1)));
+  mk(0, "None", "none"); settings.cats.forEach((c, i) => mk(i + 1, c || "Colour " + (i + 1), "s" + catState(i + 1)));
 }
 function setKind(k){
   formKind = k;
@@ -618,7 +693,7 @@ function fillForm(en, kind){
   $("f-start").value = en ? en.start : iso(sheetDay);
   $("f-multi").checked = !!(en && en.end); $("f-end-wrap").hidden = !$("f-multi").checked;
   $("f-end").value = en && en.end ? en.end : iso(sheetDay);
-  $("f-yearly").checked = !!(en && en.yearly);
+  drawRepeat(en ? repOf(en) : "none"); $("f-until").value = en && en.until ? en.until : "";
   $("f-delete").hidden = !en; $("f-delete").textContent = "Delete"; $("f-delete").dataset.sure = "";
   $("f-save").textContent = en ? "Save changes" : "Save"; $("f-err").textContent = ""; drawCats();
 }
@@ -626,8 +701,8 @@ function drawDayList(){
   const d = dayInfo(sheetDay), list = $("day-list"); list.textContent = "";
   $("day-hol").hidden = !d.hol; $("day-hol").textContent = d.hol ? "Public holiday: " + d.hol : "";
   d.events.forEach(en => {
-    const b = el("button", "item s" + (en.cat >= 1 && en.cat <= 8 ? en.cat : 9)); b.type = "button";
-    b.append(el("span", "", en.text), el("small", "", en.yearly ? "every year · change" : en.end ? "several days · change" : "change"));
+    const b = el("button", "item s" + catState(en.cat)); b.type = "button";
+    b.append(el("span", "", en.text), el("small", "", (REP_SHORT[repOf(en)] || (en.end ? "several days" : "")) + (REP_SHORT[repOf(en)] || en.end ? " · " : "") + "change"));
     b.onclick = () => { fillForm(en); $("f-text").focus(); }; list.append(b);
   });
   d.tasks.forEach(en => {
@@ -650,7 +725,7 @@ function saveForm(){
   if (multi && (!fromIso(end) || fromIso(end) < fromIso(start))) return $("f-err").textContent = "The last day needs to be after the first day.";
   if (multi && fromIso(end) - fromIso(start) > 366) return $("f-err").textContent = "That's longer than a year. Check the last day.";
   const now = new Date().toISOString();
-  const en = {id: editing ? editing.id : uuid(), start, end: multi && fromIso(end) > fromIso(start) ? end : null, text: text.slice(0, 200), cat: isEvent ? formCat : 0, yearly: isEvent && $("f-yearly").checked,
+  const en = {id: editing ? editing.id : uuid(), start, end: multi && fromIso(end) > fromIso(start) ? end : null, text: text.slice(0, 200), cat: isEvent ? formCat : 0, yearly: isEvent && $("f-repeat").value === "yearly", repeat: isEvent ? $("f-repeat").value : "none", until: isEvent && $("f-repeat").value !== "none" && fromIso($("f-until").value) >= fromIso(start) ? $("f-until").value : null,
               kind: formKind, done: !isEvent && !!editing && $("f-done").checked, created: editing ? editing.created : now, updated: now};
   queue({type:"save", entry:en}); closeSheets();
 }
@@ -666,7 +741,7 @@ function openSettings(){
   $("s-shade").checked = settings.shade; $("s-fade").checked = settings.fade;
   $("s-week").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === settings.weekStart)));
   const box = $("s-cats"); box.textContent = "";
-  settings.cats.forEach((c, i) => { const inp = el("input", "in s" + (i + 1)); inp.type = "text"; inp.maxLength = 18; inp.value = c; inp.id = "s-cat" + i; inp.setAttribute("aria-label", "Name for colour " + (i + 1)); inp.style.marginTop = "6px"; inp.onchange = () => { const cats = settings.cats.slice(); cats[i] = inp.value.trim().slice(0, 18); changeSettings({cats}); }; box.append(inp); });
+  settings.cats.forEach((c, i) => { const inp = el("input", "in s" + catState(i + 1)); inp.type = "text"; inp.maxLength = 18; inp.value = c; inp.id = "s-cat" + i; inp.setAttribute("aria-label", "Name for colour " + (i + 1)); inp.style.marginTop = "6px"; inp.onchange = () => { const cats = settings.cats.slice(); cats[i] = inp.value.trim().slice(0, 18); changeSettings({cats}); }; box.append(inp); });
   $("set-veil").classList.add("open");
 }
 function changeSettings(patch){ queue({type:"settings", settings:{...settings, ...patch}}); }
@@ -688,8 +763,10 @@ function boot(){
   $("btn-today").onclick = () => { const t = todayNum(); if (view !== "year"){ if (view === "day") saveNote(); cursor = t; return render(); } if (!model.days.has(t)) setYear(parts(t).y - (parts(t).m < settings.firstMonth ? 1 : 0)); setTimeout(() => { const r = $("today-row"); if (r) r.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); };
   $("btn-add").onclick = () => { const t = todayNum(); openDay(view === "year" ? (model.days.has(t) ? t : model.first) : cursor); $("f-text").focus(); };
   $("f-kind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v));
+  $("f-repeat").onchange = () => drawRepeat(); $("f-start").onchange = () => drawRepeat();
   $("f-open-day").onclick = () => setView("day", sheetDay);
   $("dv-add-event").onclick = () => openDay(cursor, "event");
+  $("dv-file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; addPhoto(f); }; $("dv-photo-del").onclick = removePhoto;
   $("dv-new-go").onclick = addQuickTask; $("dv-new").onkeydown = e => { if (e.key === "Enter") addQuickTask(); };
   let noteTimer = 0; $("dv-note").oninput = () => { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 1200); }; $("dv-note").onblur = saveNote;
   $("btn-settings").onclick = openSettings; $("btn-print").onclick = () => window.print();
@@ -712,7 +789,7 @@ function boot(){
   if (!k) { try { k = localStorage.getItem("yag:key") || ""; } catch (e) {} }
   k ? start(k) : showGate("");
 }
-window.__yag = {buildYear, holidays, easter, dnum, iso, DEFAULTS, dayInfo};
+window.__yag = {buildYear, holidays, easter, dnum, iso, DEFAULTS, dayInfo, occursOn};
 boot();
 </script>
 </body>
