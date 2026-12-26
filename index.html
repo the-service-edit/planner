@@ -73,7 +73,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .mini button.out{color:var(--faint);pointer-events:none}
 .days{border-top:1px solid var(--hair)}
 :where(.day){background:none;color:inherit}
-.day{display:grid;grid-template-columns:30px 34px 1fr;align-items:center;width:100%;min-height:var(--row);border:0;border-bottom:1px solid var(--hair);padding:0 6px 0 0;text-align:left;font-size:var(--rowfont)}
+.day{display:grid;grid-template-columns:30px 34px 1fr auto;align-items:center;width:100%;min-height:var(--row);border:0;border-bottom:1px solid var(--hair);padding:0 6px 0 0;text-align:left;font-size:var(--rowfont)}
 .day .n{font-weight:700;text-align:right;padding-right:5px}
 .day .w{font-size:11.5px;color:var(--muted)}
 .day .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -88,7 +88,44 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .mini button.today{background:var(--ink);color:#fff;font-weight:700}
 .day.today .n,.day.today .w{background:var(--ink);color:#fff;opacity:1;align-self:stretch;display:flex;align-items:center}
 .day.today .n{justify-content:flex-end}.day.today .w{margin-right:8px;padding-left:1px}
+.day .b{font-size:10.5px;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:0 6px;margin-left:6px;white-space:nowrap;background:#fff}
 .foot{font-size:12px;color:var(--muted);font-style:italic;padding:22px 0 0}
+
+/* ---- view switch, week and day */
+.views{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.views button{border:0;background:#fff;min-height:40px;padding:0 14px;font-size:15px}
+.views button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sum{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 0 4px;font-size:14px;color:var(--muted)}
+.bar{flex:1 1 220px;max-width:420px;height:10px;border-radius:999px;background:var(--sand);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--d6);border-radius:999px;transition:width .25s}
+.sum b{color:var(--ink);font-weight:600}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;padding-top:12px}
+@media (max-width:1250px){.week{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+.wday{border:1px solid var(--hair);border-radius:10px;padding:10px 10px 8px;min-width:0;display:flex;flex-direction:column;gap:6px;min-height:150px}
+.wday.is-today{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+.wday.we{background:var(--wknd)}
+.wday>button.h{border:0;background:none;padding:0;text-align:left;display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%}
+.wday .h strong{font-family:var(--serif);font-weight:400;font-size:19px}
+.wday .h span{font-size:12.5px;color:var(--muted)}
+.holi{font-size:13px;color:var(--clay)}
+.ev{display:block;width:100%;border:0;border-radius:6px;padding:7px 9px;text-align:left;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.task{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.task>button.box{flex:0 0 auto;width:26px;height:26px;border:1.5px solid var(--rule);border-radius:6px;background:#fff;font-size:16px;line-height:1;color:#fff;padding:0;margin-top:1px}
+.task.done>button.box{background:var(--d6);border-color:var(--d6)}
+.task>button.tx{flex:1;border:0;background:none;padding:3px 0;text-align:left;font-size:14.5px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.task.done>button.tx{color:var(--past);text-decoration:line-through}
+.addq{border:0;background:none;color:var(--muted);font-size:13.5px;text-align:left;padding:6px 0 2px;margin-top:auto}
+.dayv{max-width:760px;margin:0 auto;padding-top:8px}
+.dayv h4{font-size:11px;letter-spacing:.09em;color:var(--clay);margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.dayv h4 span{letter-spacing:0;color:var(--muted);font-weight:400;font-size:13px}
+.dayv .stack{display:flex;flex-direction:column;gap:8px}
+.dayv .ev{font-size:17px;padding:12px 14px;border-radius:8px}
+.dayv .task>button.box{width:32px;height:32px;font-size:19px}
+.dayv .task>button.tx{font-size:17px;padding:5px 0}
+.dayv .empty{color:var(--muted);font-size:15px;margin:0}
+.inline{display:flex;gap:8px;margin-top:10px}
+.inline .in{flex:1}
+textarea.in{min-height:130px;resize:vertical;line-height:1.4;font-family:inherit}
 
 /* ---- touch sizes */
 @media (pointer:coarse){:root{--row:34px;--rowfont:14.5px}:where(.mini) button{height:28px;font-size:13.5px}}
@@ -102,9 +139,12 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
   .months{grid-template-columns:1fr;gap:34px}
   .mh h2{font-size:26px}
   :where(.mini) button{height:34px;font-size:15px}.mini .wd{font-size:12px}
-  .day{grid-template-columns:36px 42px 1fr}.day .w{font-size:13px}
+  .day{grid-template-columns:36px 42px 1fr auto}.day .w{font-size:13px}
   .day .t{white-space:normal;padding:6px 0;line-height:1.25}
   .hide-phone{display:none}
+  .views{flex:1 1 100%}.views button{flex:1}
+  .week{grid-template-columns:1fr}
+  .wday{min-height:0}
   .key{font-size:12.5px}
 }
 
@@ -143,7 +183,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   body{font-size:7pt}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top{position:static;border:0;backdrop-filter:none}
-  .tools,.status,.jump,.veil,.foot{display:none!important}
+  .tools,.status,.jump,.veil,.foot,.day .b{display:none!important}
   .top-in{padding:0}.wrap{padding:0;max-width:none}
   h1{font-size:22pt}.sub{font-size:7pt}.eyebrow{font-size:6pt}
   .key{font-size:6.5pt;padding:2mm 0 0}.key i{width:5mm;height:2.6mm}
@@ -174,8 +214,11 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <div class="sub" id="sub">&nbsp;</div>
     </div>
     <div class="tools">
-      <div class="step" role="group" aria-label="Year">
-        <button id="yr-prev" type="button" aria-label="Previous year">&#8249;</button><span id="yr">&nbsp;</span><button id="yr-next" type="button" aria-label="Next year">&#8250;</button>
+      <div class="views" role="group" aria-label="View">
+        <button id="v-year" type="button" data-v="year">Year</button><button id="v-week" type="button" data-v="week">Week</button><button id="v-day" type="button" data-v="day">Day</button>
+      </div>
+      <div class="step" role="group" aria-label="Move back or forward">
+        <button id="yr-prev" type="button" aria-label="Earlier">&#8249;</button><span id="yr">&nbsp;</span><button id="yr-next" type="button" aria-label="Later">&#8250;</button>
       </div>
       <button id="btn-today" class="btn" type="button">Today</button>
       <button id="btn-add" class="btn primary" type="button">+ Add</button>
@@ -185,10 +228,27 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
     <div id="status" class="status" role="status" aria-live="polite"></div>
   </div></header>
   <main class="wrap">
-    <div id="key" class="key" aria-label="Colour key"></div>
-    <nav id="jump" class="jump" aria-label="Jump to month"></nav>
-    <div id="months" class="months"></div>
-    <p class="foot">Tap any day to add or change what's on. Everything saves by itself and appears on your other devices.</p>
+    <div id="view-year">
+      <div id="key" class="key" aria-label="Colour key"></div>
+      <nav id="jump" class="jump" aria-label="Jump to month"></nav>
+      <div id="months" class="months"></div>
+    </div>
+    <div id="view-week" hidden>
+      <div id="week-sum" class="sum"></div>
+      <div id="week" class="week"></div>
+    </div>
+    <div id="view-day" class="dayv" hidden>
+      <p id="dv-hol" class="holi" hidden></p>
+      <h4>WHAT'S ON</h4>
+      <div id="dv-events" class="stack"></div>
+      <div class="inline"><button id="dv-add-event" class="btn" type="button">+ Add something on</button></div>
+      <h4>TO DO <span id="dv-prog"></span></h4>
+      <div id="dv-tasks" class="stack"></div>
+      <div class="inline"><input id="dv-new" class="in" type="text" maxlength="200" autocomplete="off" placeholder="Add a to-do" aria-label="Add a to-do"><button id="dv-new-go" class="btn primary" type="button">Add</button></div>
+      <h4>NOTES</h4>
+      <textarea id="dv-note" class="in" maxlength="1000" placeholder="Anything to remember for this day" aria-label="Notes for this day"></textarea>
+    </div>
+    <p class="foot">Tap any day to add or change what's on. Use Week and Day for to-dos and notes. Everything saves by itself and appears on your other devices.</p>
   </main>
 </div>
 
@@ -196,16 +256,21 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   <h3 id="day-title"></h3>
   <p id="day-hol" class="hol" hidden></p>
   <div id="day-list" class="list"></div>
+  <div class="row2" style="margin-top:12px"><button id="f-open-day" class="btn grow" type="button">Open this day's page</button></div>
   <h4 id="form-title">ADD SOMETHING</h4>
-  <label class="f" for="f-text">What's on?</label>
+  <div class="seg" id="f-kind"><button type="button" data-v="event">Something on</button><button type="button" data-v="task">To-do</button></div>
+  <label class="f" for="f-text" id="f-text-label">What's on?</label>
   <input id="f-text" class="in" type="text" maxlength="200" autocomplete="off" placeholder="Dentist, 9.30am">
   <label class="f" for="f-start">Date</label>
   <input id="f-start" class="in" type="date">
-  <label class="f">Colour</label>
-  <div id="f-cats" class="chips"></div>
-  <label class="check"><input id="f-multi" type="checkbox"> Goes for more than one day</label>
-  <div id="f-end-wrap" hidden><label class="f" for="f-end">Last day</label><input id="f-end" class="in" type="date"></div>
-  <label class="check"><input id="f-yearly" type="checkbox"> Every year (birthdays, anniversaries)</label>
+  <div id="f-event-only">
+    <label class="f">Colour</label>
+    <div id="f-cats" class="chips"></div>
+    <label class="check"><input id="f-multi" type="checkbox"> Goes for more than one day</label>
+    <div id="f-end-wrap" hidden><label class="f" for="f-end">Last day</label><input id="f-end" class="in" type="date"></div>
+    <label class="check"><input id="f-yearly" type="checkbox"> Every year (birthdays, anniversaries)</label>
+  </div>
+  <label class="check" id="f-done-wrap" hidden><input id="f-done" type="checkbox"> Done</label>
   <div id="f-err" class="err"></div>
   <div class="row2">
     <button id="f-save" class="btn primary grow" type="button">Save</button>
@@ -290,7 +355,7 @@ function buildYear(settings, entries, today){
   const hol = new Map([...holidays(s.year + 1, s.holidays), ...holidays(s.year, s.holidays)]);
   const days = new Map();
   for (let n = first; n <= last; n++) days.set(n, {items: [], hol: hol.get(n) || ""});
-  const list = [...entries].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : (a.updated || "") < (b.updated || "") ? -1 : 1));
+  const list = [...entries].filter(e => !e.kind || e.kind === "event").sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : (a.updated || "") < (b.updated || "") ? -1 : 1));
   for (const en of list){
     const s0 = fromIso(en.start); if (s0 == null || !en.text) continue;
     const span = en.end ? Math.max(0, fromIso(en.end) - s0) : 0;
@@ -311,8 +376,31 @@ function buildYear(settings, entries, today){
   return {months, first, last, days};
 }
 
+/* ---------- any single day (week and day views can step outside the planner year) ---------- */
+const kindOf = e => e.kind || "event";
+function dayInfo(n){
+  const p = parts(n), out = {hol: holidays(p.y, settings.holidays).get(n) || "", events: [], tasks: [], note: null};
+  for (const en of entries.values()){
+    const s0 = fromIso(en.start); if (s0 == null) continue;
+    const k = kindOf(en);
+    if (k === "task"){ if (s0 === n) out.tasks.push(en); continue; }
+    if (k === "note"){ if (s0 === n) out.note = en; continue; }
+    const span = en.end ? Math.max(0, fromIso(en.end) - s0) : 0;
+    if (!en.yearly){ if (n >= s0 && n <= s0 + span) out.events.push(en); continue; }
+    const q = parts(s0);
+    for (const yr of [p.y, p.y - 1]){
+      const a = dnum(yr, q.m, Math.min(q.d, mlen(yr, q.m)));
+      if (a >= s0 && n >= a && n <= a + span){ out.events.push(en); break; }
+    }
+  }
+  const by = (a, b) => ((a.created || a.updated || "") < (b.created || b.updated || "") ? -1 : 1);
+  out.events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : by(a, b))); out.tasks.sort(by);
+  return out;
+}
+const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7) % 7);
+
 /* ---------- storage and sync ---------- */
-let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false;
+let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0;
 const cacheName = () => "yag:" + KEY.slice(0, 10);
 function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
 function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = {...DEFAULTS, ...c.settings}; entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; return true; } } catch (e) {} return false; }
@@ -334,7 +422,9 @@ function applyOp(op){
   else if (op.type === "settings") settings = {...DEFAULTS, ...op.settings};
 }
 function queue(op){
-  if (op.type === "settings") pending = pending.filter(p => p.type !== "settings");
+  const keep = flushing ? 1 : 0;                                   // never touch the one being sent right now
+  if (op.type === "settings") pending = pending.filter((p, i) => i < keep || p.type !== "settings");
+  if (op.type === "save") pending = pending.filter((p, i) => i < keep || !(p.type === "save" && p.entry.id === op.entry.id));
   pending.push(op); applyOp(op); saveCache(); render(); setStatus(); flush();
 }
 async function flush(){
@@ -363,7 +453,7 @@ async function refresh(){
     online = true; loadedOnce = true;
     if (!pending.length){
       settings = {...DEFAULTS, ...(data.settings || {})};
-      entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, updated:e.updated}]));
+      entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, created:e.created, updated:e.updated}]));
       saveCache(); render();
     }
   } catch (e) {
@@ -374,14 +464,31 @@ async function refresh(){
 }
 
 /* ---------- drawing ---------- */
+const shortDate = n => { const p = parts(n); return p.d + " " + MONTHS[p.m - 1].slice(0, 3); };
+function evButton(en, n){ const b = el("button", "ev s" + (en.cat >= 1 && en.cat <= 8 ? en.cat : 9), en.text); b.type = "button"; b.onclick = () => { openDay(n); fillForm(en); }; return b; }
+function taskRow(en, n){
+  const r = el("div", "task" + (en.done ? " done" : "")), box = el("button", "box", en.done ? "\u2713" : ""), tx = el("button", "tx", en.text);
+  box.type = tx.type = "button"; box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!en.done)); box.setAttribute("aria-label", (en.done ? "Done: " : "Not done: ") + en.text);
+  box.onclick = () => queue({type:"save", entry:{...en, done:!en.done, updated:new Date().toISOString()}});
+  tx.onclick = () => { openDay(n); fillForm(en); };
+  r.append(box, tx); return r;
+}
 function render(){
   const today = todayNum();
+  if (!cursor) cursor = today;
   model = buildYear(settings, entries.values(), today);
+  document.querySelectorAll(".views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
+  $("view-year").hidden = view !== "year"; $("view-week").hidden = view !== "week"; $("view-day").hidden = view !== "day";
+  $("btn-print").hidden = view !== "year";
+  if (view === "week") return renderWeek(today);
+  if (view === "day") return renderDay(today);
   const y2 = model.months[11].y;
   $("title").textContent = settings.firstMonth === 1 ? String(settings.year) : settings.year + " – " + String(settings.year + 1).slice(-2);
   $("sub").textContent = MONTHS[settings.firstMonth - 1] + " " + settings.year + "  —  " + MONTHS[(settings.firstMonth + 10) % 12] + " " + y2;
   $("yr").textContent = settings.year;
   document.title = "Planner " + $("title").textContent;
+  const open = new Map();
+  for (const en of entries.values()) if (kindOf(en) === "task" && !en.done){ const k = fromIso(en.start); open.set(k, (open.get(k) || 0) + 1); }
 
   const key = $("key"); key.textContent = "";
   const addKey = (cls, label) => { const s = el("span"); const i = el("i", cls); s.append(i, document.createTextNode(label)); key.append(s); };
@@ -412,6 +519,7 @@ function render(){
         const n = first + dd - 1, d = model.days.get(n);
         row.classList.add("s" + d.state); if (d.today){ row.classList.add("today"); row.id = "today-row"; }
         row.append(el("span", "n", dd), el("span", "w", WD[wd(n)]), el("span", "t", d.text));
+        if (open.get(n)) row.append(el("span", "b", open.get(n) + " to do"));
         row.onclick = () => openDay(n);
       }
       days.append(row);
@@ -420,8 +528,74 @@ function render(){
   });
 }
 
+function renderWeek(today){
+  const ws = weekStart(cursor), we = ws + 6, a = parts(ws), b = parts(we);
+  $("title").textContent = "Week of " + a.d + " " + MONTHS[a.m - 1];
+  $("sub").textContent = shortDate(ws) + " — " + shortDate(we) + " " + b.y;
+  $("yr").textContent = shortDate(ws); document.title = "Planner week of " + shortDate(ws);
+  const box = $("week"); box.textContent = "";
+  let total = 0, done = 0, busiest = null, most = 0;
+  for (let n = ws; n <= we; n++){
+    const d = dayInfo(n), p = parts(n), card = el("section", "wday" + (n === today ? " is-today" : "") + (settings.shade && wd(n) >= 5 ? " we" : ""));
+    const h = el("button", "h"); h.type = "button"; h.append(el("strong", "", WDLONG[wd(n)]), el("span", "", p.d + " " + MONTHS[p.m - 1].slice(0, 3))); h.setAttribute("aria-label", "Open " + longDate(n)); h.onclick = () => setView("day", n);
+    card.append(h);
+    if (d.hol) card.append(el("div", "holi", d.hol));
+    d.events.forEach(en => card.append(evButton(en, n)));
+    d.tasks.forEach(en => card.append(taskRow(en, n)));
+    const add = el("button", "addq", "+ Add"); add.type = "button"; add.onclick = () => openDay(n); card.append(add);
+    box.append(card);
+    total += d.tasks.length; done += d.tasks.filter(t => t.done).length;
+    const load = d.events.length + d.tasks.length; if (load > most){ most = load; busiest = n; }
+  }
+  const sum = $("week-sum"); sum.textContent = "";
+  const bar = el("div", "bar"), fill = el("i"); fill.style.width = (total ? Math.round(100 * done / total) : 0) + "%"; bar.append(fill);
+  const t1 = el("span"); t1.append(el("b", "", total ? done + " of " + total : "No"), document.createTextNode(total ? " to-dos done" : " to-dos this week yet"));
+  sum.append(bar, t1);
+  if (busiest != null){ const t2 = el("span"); t2.append(document.createTextNode("Busiest day: "), el("b", "", WDLONG[wd(busiest)])); sum.append(t2); }
+}
+let dayDrawn = 0;
+function renderDay(today){
+  const n = cursor, d = dayInfo(n), p = parts(n);
+  $("title").textContent = WDLONG[wd(n)] + " " + p.d + " " + MONTHS[p.m - 1];
+  $("sub").textContent = (n === today ? "Today · " : n === today + 1 ? "Tomorrow · " : n === today - 1 ? "Yesterday · " : "") + p.y;
+  $("yr").textContent = shortDate(n); document.title = "Planner " + shortDate(n);
+  $("dv-hol").hidden = !d.hol; $("dv-hol").textContent = d.hol ? "Public holiday: " + d.hol : "";
+  const ev = $("dv-events"); ev.textContent = "";
+  d.events.length ? d.events.forEach(en => ev.append(evButton(en, n))) : ev.append(el("p", "empty", "Nothing on."));
+  const tk = $("dv-tasks"); tk.textContent = "";
+  d.tasks.forEach(en => tk.append(taskRow(en, n)));
+  const dn = d.tasks.filter(t => t.done).length;
+  $("dv-prog").textContent = d.tasks.length ? dn + " of " + d.tasks.length + " done" : "";
+  const note = $("dv-note");
+  if (document.activeElement !== note || dayDrawn !== n) note.value = d.note ? d.note.text : "";   // never overwrite what is being typed
+  dayDrawn = n;
+}
+function saveNote(){
+  if (view !== "day" || !dayDrawn) return;
+  const n = dayDrawn, text = $("dv-note").value.trim().slice(0, 1000), cur = dayInfo(n).note;
+  if ((cur ? cur.text : "") === text) return;
+  if (!text){ if (cur) queue({type:"delete", id:cur.id}); return; }
+  const now = new Date().toISOString();
+  queue({type:"save", entry:{id: cur ? cur.id : uuid(), start: iso(n), end:null, text, cat:0, yearly:false, kind:"note", done:false, created: cur ? cur.created : now, updated: now}});
+}
+function addQuickTask(){
+  const inp = $("dv-new"), text = inp.value.trim(); if (!text) return;
+  const now = new Date().toISOString();
+  inp.value = ""; queue({type:"save", entry:{id:uuid(), start:iso(cursor), end:null, text:text.slice(0, 200), cat:0, yearly:false, kind:"task", done:false, created:now, updated:now}}); inp.focus();
+}
+function setView(v, n){
+  if (view === "day") saveNote();
+  view = v; if (n) cursor = n; try { localStorage.setItem("yag:view", v); } catch (e) {}
+  closeSheets(); render(); scrollTo(0, 0);
+}
+function stepBy(dir){
+  if (view === "year") return setYear(settings.year + dir);
+  if (view === "day") saveNote();
+  cursor += dir * (view === "week" ? 7 : 1); render();
+}
+
 /* ---------- the day sheet ---------- */
-let sheetDay = null, editing = null, formCat = 0;
+let sheetDay = null, editing = null, formCat = 0, formKind = "event";
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
 const longDate = n => { const p = parts(n); return WDLONG[wd(n)] + " " + p.d + " " + MONTHS[p.m - 1] + " " + p.y; };
 function drawCats(){
@@ -429,9 +603,17 @@ function drawCats(){
   const mk = (i, label, cls) => { const b = el("button", cls, label); b.type = "button"; b.setAttribute("aria-pressed", String(formCat === i)); b.onclick = () => { formCat = i; drawCats(); }; box.append(b); };
   mk(0, "None", "none"); settings.cats.forEach((c, i) => mk(i + 1, c || "Colour " + (i + 1), "s" + (i + 1)));
 }
-function fillForm(en){
+function setKind(k){
+  formKind = k;
+  $("f-kind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
+  $("f-event-only").hidden = k !== "event"; $("f-done-wrap").hidden = !(k === "task" && editing);
+  $("f-text-label").textContent = k === "task" ? "What needs doing?" : "What's on?";
+  $("f-text").placeholder = k === "task" ? "Book the car in" : "Dentist, 9.30am";
+}
+function fillForm(en, kind){
   editing = en || null; formCat = en ? en.cat || 0 : 0;
-  $("form-title").textContent = en ? "CHANGE THIS ENTRY" : "ADD SOMETHING";
+  $("f-done").checked = !!(en && en.done); setKind(en ? kindOf(en) : kind || "event");
+  $("form-title").textContent = en ? "CHANGE THIS" : "ADD SOMETHING";
   $("f-text").value = en ? en.text : "";
   $("f-start").value = en ? en.start : iso(sheetDay);
   $("f-multi").checked = !!(en && en.end); $("f-end-wrap").hidden = !$("f-multi").checked;
@@ -441,26 +623,35 @@ function fillForm(en){
   $("f-save").textContent = en ? "Save changes" : "Save"; $("f-err").textContent = ""; drawCats();
 }
 function drawDayList(){
-  const d = model.days.get(sheetDay), list = $("day-list"); list.textContent = "";
-  $("day-hol").hidden = !(d && d.hol); $("day-hol").textContent = d && d.hol ? "Public holiday: " + d.hol : "";
-  (d ? d.items : []).forEach(en => {
+  const d = dayInfo(sheetDay), list = $("day-list"); list.textContent = "";
+  $("day-hol").hidden = !d.hol; $("day-hol").textContent = d.hol ? "Public holiday: " + d.hol : "";
+  d.events.forEach(en => {
     const b = el("button", "item s" + (en.cat >= 1 && en.cat <= 8 ? en.cat : 9)); b.type = "button";
     b.append(el("span", "", en.text), el("small", "", en.yearly ? "every year · change" : en.end ? "several days · change" : "change"));
     b.onclick = () => { fillForm(en); $("f-text").focus(); }; list.append(b);
   });
+  d.tasks.forEach(en => {
+    const b = el("button", "item"); b.type = "button"; b.style.border = "1px solid var(--hair)"; b.style.background = "#fff";
+    b.append(el("span", "", (en.done ? "\u2713 " : "\u2610 ") + en.text), el("small", "", "to-do · change"));
+    b.onclick = () => { fillForm(en); $("f-text").focus(); }; list.append(b);
+  });
 }
-function openDay(n){
-  sheetDay = n; $("day-title").textContent = longDate(n); drawDayList(); fillForm(null); $("day-veil").classList.add("open");
+function openDay(n, kind){
+  sheetDay = n; $("day-title").textContent = longDate(n); drawDayList(); fillForm(null, kind); $("day-veil").classList.add("open");
+  $("f-open-day").hidden = view === "day" && cursor === n;
   if (!matchMedia("(pointer:coarse)").matches) $("f-text").focus();
 }
 function closeSheets(){ $("day-veil").classList.remove("open"); $("set-veil").classList.remove("open"); }
 function saveForm(){
-  const text = $("f-text").value.trim(), start = $("f-start").value, multi = $("f-multi").checked, end = multi ? $("f-end").value : "";
-  if (!text) return $("f-err").textContent = "Type what's on first.";
+  const isEvent = formKind === "event";
+  const text = $("f-text").value.trim(), start = $("f-start").value, multi = isEvent && $("f-multi").checked, end = multi ? $("f-end").value : "";
+  if (!text) return $("f-err").textContent = isEvent ? "Type what's on first." : "Type what needs doing first.";
   if (!fromIso(start)) return $("f-err").textContent = "Choose a date.";
   if (multi && (!fromIso(end) || fromIso(end) < fromIso(start))) return $("f-err").textContent = "The last day needs to be after the first day.";
   if (multi && fromIso(end) - fromIso(start) > 366) return $("f-err").textContent = "That's longer than a year. Check the last day.";
-  const en = {id: editing ? editing.id : uuid(), start, end: multi && fromIso(end) > fromIso(start) ? end : null, text: text.slice(0, 200), cat: formCat, yearly: $("f-yearly").checked, updated: new Date().toISOString()};
+  const now = new Date().toISOString();
+  const en = {id: editing ? editing.id : uuid(), start, end: multi && fromIso(end) > fromIso(start) ? end : null, text: text.slice(0, 200), cat: isEvent ? formCat : 0, yearly: isEvent && $("f-yearly").checked,
+              kind: formKind, done: !isEvent && !!editing && $("f-done").checked, created: editing ? editing.created : now, updated: now};
   queue({type:"save", entry:en}); closeSheets();
 }
 function deleteForm(){
@@ -487,14 +678,20 @@ function showGate(msg){ $("app").hidden = true; $("gate").hidden = false; $("gat
 function start(k){
   KEY = k; $("gate").hidden = true; $("app").hidden = false;
   if (!/[#&]k=/.test(location.hash)) { try { history.replaceState(null, "", "#k=" + KEY); } catch (e) {} }   // keeps the key in the address for Add to Home Screen
-  loadCache(); render(); setStatus();
+  loadCache(); try { const v = localStorage.getItem("yag:view"); if (v === "week" || v === "day") view = v; } catch (e) {} render(); setStatus();
   if (pending.length) flush(); else refresh();
 }
 function boot(){
   $("s-month").append(...MONTHS.map((m, i) => { const o = el("option", "", m); o.value = i + 1; return o; }));
-  $("yr-prev").onclick = () => setYear(settings.year - 1); $("yr-next").onclick = () => setYear(settings.year + 1);
-  $("btn-today").onclick = () => { const t = todayNum(); if (!model.days.has(t)) setYear(parts(t).y - (parts(t).m < settings.firstMonth ? 1 : 0)); setTimeout(() => { const r = $("today-row"); if (r) r.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); };
-  $("btn-add").onclick = () => { const t = todayNum(); openDay(model.days.has(t) ? t : model.first); $("f-text").focus(); };
+  $("yr-prev").onclick = () => stepBy(-1); $("yr-next").onclick = () => stepBy(1);
+  document.querySelectorAll(".views button").forEach(b => b.onclick = () => setView(b.dataset.v, view === "year" && b.dataset.v !== "year" ? todayNum() : 0));
+  $("btn-today").onclick = () => { const t = todayNum(); if (view !== "year"){ if (view === "day") saveNote(); cursor = t; return render(); } if (!model.days.has(t)) setYear(parts(t).y - (parts(t).m < settings.firstMonth ? 1 : 0)); setTimeout(() => { const r = $("today-row"); if (r) r.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); };
+  $("btn-add").onclick = () => { const t = todayNum(); openDay(view === "year" ? (model.days.has(t) ? t : model.first) : cursor); $("f-text").focus(); };
+  $("f-kind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v));
+  $("f-open-day").onclick = () => setView("day", sheetDay);
+  $("dv-add-event").onclick = () => openDay(cursor, "event");
+  $("dv-new-go").onclick = addQuickTask; $("dv-new").onkeydown = e => { if (e.key === "Enter") addQuickTask(); };
+  let noteTimer = 0; $("dv-note").oninput = () => { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 1200); }; $("dv-note").onblur = saveNote;
   $("btn-settings").onclick = openSettings; $("btn-print").onclick = () => window.print();
   $("f-save").onclick = saveForm; $("f-delete").onclick = deleteForm; $("f-close").onclick = closeSheets; $("s-done").onclick = closeSheets;
   $("f-multi").onchange = () => { $("f-end-wrap").hidden = !$("f-multi").checked; if ($("f-multi").checked && fromIso($("f-end").value) <= fromIso($("f-start").value)) $("f-end").value = iso(fromIso($("f-start").value) + 1); };
@@ -515,7 +712,7 @@ function boot(){
   if (!k) { try { k = localStorage.getItem("yag:key") || ""; } catch (e) {} }
   k ? start(k) : showGate("");
 }
-window.__yag = {buildYear, holidays, easter, dnum, iso, DEFAULTS};
+window.__yag = {buildYear, holidays, easter, dnum, iso, DEFAULTS, dayInfo};
 boot();
 </script>
 </body>
