@@ -179,6 +179,13 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
 .gate{max-width:520px;margin:12vh auto 0;padding:0 20px}
 .gate h1{font-size:34px}.gate p{color:var(--muted);font-size:16px}
 
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 10px 10px 16px;max-width:calc(100% - 32px);font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.toast.show{display:flex}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.toast button{flex:0 0 auto;border:1px solid rgba(255,255,255,.55);background:none;color:#fff;border-radius:8px;min-height:38px;padding:0 14px;font-size:15px;font-weight:600}
+.gone{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--hair);padding:10px 0}
+.gone div{flex:1;min-width:0}.gone strong{display:block;font-weight:400;font-size:16px;overflow-wrap:anywhere}.gone small{color:var(--muted);font-size:13px}
+
 /* ---- print: the whole year on one landscape sheet */
 @media print{
   @page{size:A3 landscape;margin:7mm}
@@ -186,7 +193,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   body{font-size:7pt}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top{position:static;border:0;backdrop-filter:none}
-  .tools,.status,.jump,.veil,.foot,.day .b{display:none!important}
+  .tools,.status,.jump,.veil,.foot,.day .b,.toast{display:none!important}
   .top-in{padding:0}.wrap{padding:0;max-width:none}
   h1{font-size:22pt}.sub{font-size:7pt}.eyebrow{font-size:6pt}
   .key{font-size:6.5pt;padding:2mm 0 0}.key i{width:5mm;height:2.6mm}
@@ -307,8 +314,18 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   <label class="check"><input id="s-fade" type="checkbox"> Fade days that have passed</label>
   <h4>COLOUR NAMES</h4>
   <div id="s-cats"></div>
+  <div class="row2"><button id="s-trash" class="btn grow" type="button">Recently deleted</button></div>
   <div class="row2"><button id="s-done" class="btn primary grow" type="button">Done</button></div>
 </div></div>
+
+<div id="trash-veil" class="veil"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="trash-title">
+  <h3 id="trash-title">Recently deleted</h3>
+  <p class="hol" style="color:var(--muted)">Anything you delete is kept here for 30 days.</p>
+  <div id="trash-list" style="margin-top:10px"></div>
+  <div class="row2"><button id="trash-done" class="btn primary grow" type="button">Done</button></div>
+</div></div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-undo" type="button">Undo</button></div>
 
 <script>
 "use strict";
@@ -420,10 +437,10 @@ function dayInfo(n){
 const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7) % 7);
 
 /* ---------- storage and sync ---------- */
-let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0;
+let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0, trash = [];
 const cacheName = () => "yag:" + KEY.slice(0, 10);
-function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
-function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; return true; } } catch (e) {} return false; }
+function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending, trash})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
+function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; trash = c.trash || []; return true; } } catch (e) {} return false; }
 async function rpc(fn, args){
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer " + SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)});
   if (!r.ok){ let msg = "error"; try { msg = (await r.json()).message || msg; } catch (e) {} const err = new Error(msg); err.server = true; throw err; }
@@ -437,8 +454,8 @@ function setStatus(){
   else { s.textContent = loadedOnce ? "All changes saved" : ""; s.className = "status"; }
 }
 function applyOp(op){
-  if (op.type === "save") entries.set(op.entry.id, op.entry);
-  else if (op.type === "delete") entries.delete(op.id);
+  if (op.type === "save"){ entries.set(op.entry.id, op.entry); trash = trash.filter(t => t.id !== op.entry.id); }
+  else if (op.type === "delete"){ const gone = entries.get(op.id); if (gone) trash = [{...gone, deleted:new Date().toISOString()}, ...trash.filter(t => t.id !== op.id)]; entries.delete(op.id); }
   else if (op.type === "settings") settings = withDefaults(op.settings);
 }
 function queue(op){
@@ -475,6 +492,8 @@ async function refresh(){
     if (!pending.length){
       settings = withDefaults(data.settings);
       entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, created:e.created, updated:e.updated}]));
+      trash = (data.deleted || []).map(e => ({id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, created:e.created, updated:e.updated, deleted:e.deleted}));
+      if ($("trash-veil").classList.contains("open")) drawTrash();
       saveCache(); render();
     }
   } catch (e) {
@@ -717,7 +736,25 @@ function openDay(n, kind){
   $("f-open-day").hidden = view === "day" && cursor === n;
   if (!matchMedia("(pointer:coarse)").matches) $("f-text").focus();
 }
-function closeSheets(){ $("day-veil").classList.remove("open"); $("set-veil").classList.remove("open"); }
+function closeSheets(){ $("day-veil").classList.remove("open"); $("set-veil").classList.remove("open"); $("trash-veil").classList.remove("open"); }
+const KIND_WORD = {event:"entry", task:"to-do", note:"note"};
+function restore(t){ const en = {...t, updated:new Date().toISOString()}; delete en.deleted; queue({type:"save", entry:en}); }
+let toastTimer = 0, toastItem = null;
+function showUndo(en){
+  toastItem = en; $("toast-text").textContent = "Deleted \u201c" + en.text.slice(0, 40) + "\u201d"; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 9000);
+}
+function drawTrash(){
+  const box = $("trash-list"); box.textContent = "";
+  if (!trash.length) return box.append(el("p", "empty", "Nothing has been deleted in the last 30 days."));
+  trash.forEach(t => {
+    const row = el("div", "gone"), info = el("div"), n = fromIso(t.start), b = el("button", "btn", "Restore"); b.type = "button";
+    const days = Math.max(0, Math.round((Date.now() - new Date(t.deleted).getTime()) / 86400000));
+    info.append(el("strong", "", t.text.length > 90 ? t.text.slice(0, 90) + "\u2026" : t.text), el("small", "", (n != null ? longDate(n) : "") + " \u00b7 " + (KIND_WORD[kindOf(t)] || "entry") + " \u00b7 deleted " + (days === 0 ? "today" : days === 1 ? "yesterday" : days + " days ago")));
+    b.onclick = () => { restore(t); drawTrash(); };
+    row.append(info, b); box.append(row);
+  });
+}
 function saveForm(){
   const isEvent = formKind === "event";
   const text = $("f-text").value.trim(), start = $("f-start").value, multi = isEvent && $("f-multi").checked, end = multi ? $("f-end").value : "";
@@ -733,7 +770,7 @@ function saveForm(){
 function deleteForm(){
   const b = $("f-delete"); if (!editing) return;
   if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Tap again to delete"; return; }
-  queue({type:"delete", id:editing.id}); closeSheets();
+  const gone = editing; queue({type:"delete", id:gone.id}); closeSheets(); showUndo(gone);
 }
 
 /* ---------- settings ---------- */
@@ -771,6 +808,8 @@ function boot(){
   $("dv-new-go").onclick = addQuickTask; $("dv-new").onkeydown = e => { if (e.key === "Enter") addQuickTask(); };
   let noteTimer = 0; $("dv-note").oninput = () => { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 1200); }; $("dv-note").onblur = saveNote;
   $("btn-settings").onclick = openSettings; $("btn-print").onclick = () => window.print();
+  $("s-trash").onclick = () => { closeSheets(); drawTrash(); $("trash-veil").classList.add("open"); }; $("trash-done").onclick = closeSheets;
+  $("toast-undo").onclick = () => { if (toastItem) restore(toastItem); toastItem = null; $("toast").classList.remove("show"); };
   $("f-save").onclick = saveForm; $("f-delete").onclick = deleteForm; $("f-close").onclick = closeSheets; $("s-done").onclick = closeSheets;
   $("f-multi").onchange = () => { $("f-end-wrap").hidden = !$("f-multi").checked; if ($("f-multi").checked && fromIso($("f-end").value) <= fromIso($("f-start").value)) $("f-end").value = iso(fromIso($("f-start").value) + 1); };
   $("f-text").onkeydown = e => { if (e.key === "Enter") saveForm(); };
