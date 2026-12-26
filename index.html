@@ -312,6 +312,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
 
 <script>
 "use strict";
+if (location.protocol === "http:" && /theserviceedit\.com$/.test(location.hostname)) location.replace("https://" + location.host + location.pathname + location.search + location.hash);
 const SB_URL = "https://rxwjactnfsrakpagbiit.supabase.co";
 const SB_KEY = "sb_publishable_G97KoWEPj9kSSf92fROYgQ_AmbtXeeK";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
