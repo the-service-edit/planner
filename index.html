@@ -150,6 +150,13 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .nowline::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--clay)}
 .times{display:flex;gap:10px}.times>div{flex:1;min-width:0}
 textarea.in{min-height:130px;resize:vertical;line-height:1.4;font-family:inherit}
+textarea.in.short{min-height:76px}
+.dayv label.f:first-of-type{margin-top:0}
+.wrow{display:flex;gap:14px;align-items:center}.wrow .in{flex:0 0 132px;width:132px}
+.wnote{margin:0;color:var(--muted);font-size:14px}.wnote.bad{color:var(--clay);font-weight:600}.wnote.cap{font-size:12px;margin-top:2px}
+.spark{display:block;width:100%;height:44px;margin-top:10px}
+.spark polyline{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.spark line{stroke:var(--clay);stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #dv-img{display:block;max-width:100%;max-height:70vh;border-radius:10px;margin-bottom:10px}
 .tag{font-size:11px;color:var(--muted);border:1px solid var(--rule);border-radius:999px;padding:0 7px;background:#fff;align-self:flex-start}
 
@@ -285,6 +292,17 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <h4>TO DO <span id="dv-prog"></span></h4>
       <div id="dv-tasks" class="stack"></div>
       <div class="inline"><input id="dv-new" class="in" type="text" maxlength="200" autocomplete="off" placeholder="Add a to-do" aria-label="Add a to-do"><button id="dv-new-go" class="btn primary" type="button">Add</button></div>
+      <h4>MY DAY</h4>
+      <label class="f" for="dl-thanks">Something I'm thankful for</label>
+      <input id="dl-thanks" class="in" maxlength="300" autocomplete="off" enterkeyhint="done">
+      <label class="f" for="dl-exercise">Exercise</label>
+      <input id="dl-exercise" class="in" maxlength="300" placeholder="30 minute walk" autocomplete="off" enterkeyhint="done">
+      <label class="f" for="dl-weight">Weight (kg)</label>
+      <div class="wrow"><input id="dl-weight" class="in" inputmode="decimal" maxlength="8" placeholder="72.5" autocomplete="off" enterkeyhint="done"><p id="dl-weight-note" class="wnote" aria-live="polite"></p></div>
+      <svg id="dl-spark" class="spark" viewBox="0 0 300 44" preserveAspectRatio="none" hidden aria-hidden="true"></svg>
+      <p id="dl-spark-cap" class="wnote cap" hidden></p>
+      <label class="f" for="dl-meals">Meal prep</label>
+      <textarea id="dl-meals" class="in short" maxlength="500" placeholder="Soup and roast veg for the week"></textarea>
       <h4>NOTES</h4>
       <textarea id="dv-note" class="in" maxlength="1000" placeholder="Anything to remember for this day" aria-label="Notes for this day"></textarea>
       <h4>PHOTO OF THE DAY</h4>
@@ -474,10 +492,10 @@ function dayInfo(n){
 const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7) % 7);
 
 /* ---------- storage and sync ---------- */
-let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0, trash = [];
+let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0, trash = [], daily = new Map();
 const cacheName = () => "yag:" + KEY.slice(0, 10);
-function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending, trash})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
-function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; trash = c.trash || []; return true; } } catch (e) {} return false; }
+function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending, trash, daily:[...daily]})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
+function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; trash = c.trash || []; daily = new Map(c.daily || []); return true; } } catch (e) {} return false; }
 async function rpc(fn, args){
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer " + SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)});
   if (!r.ok){ let msg = "error"; try { msg = (await r.json()).message || msg; } catch (e) {} const err = new Error(msg); err.server = true; throw err; }
@@ -490,15 +508,18 @@ function setStatus(){
   else if (!online){ s.textContent = "No internet. Showing what was last saved on this device."; s.className = "status warn"; }
   else { s.textContent = loadedOnce ? "All changes saved" : ""; s.className = "status"; }
 }
+const DAILY = ["thanks", "exercise", "weight", "meals"], dailyOf = key => daily.get(key) || {};
 function applyOp(op){
   if (op.type === "save"){ entries.set(op.entry.id, op.entry); trash = trash.filter(t => t.id !== op.entry.id); }
   else if (op.type === "delete"){ const gone = entries.get(op.id); if (gone) trash = [{...gone, deleted:new Date().toISOString()}, ...trash.filter(t => t.id !== op.id)]; entries.delete(op.id); }
+  else if (op.type === "daily"){ const d = {...dailyOf(op.day)}; if (op.value) d[op.field] = op.value; else delete d[op.field]; Object.keys(d).length ? daily.set(op.day, d) : daily.delete(op.day); }
   else if (op.type === "settings") settings = withDefaults(op.settings);
 }
 function queue(op){
   const keep = flushing ? 1 : 0;                                   // never touch the one being sent right now
   if (op.type === "settings") pending = pending.filter((p, i) => i < keep || p.type !== "settings");
   if (op.type === "save") pending = pending.filter((p, i) => i < keep || !(p.type === "save" && p.entry.id === op.entry.id));
+  if (op.type === "daily") pending = pending.filter((p, i) => i < keep || !(p.type === "daily" && p.day === op.day && p.field === op.field));
   pending.push(op); applyOp(op); saveCache(); render(); setStatus(); flush();
 }
 async function flush(){
@@ -508,6 +529,7 @@ async function flush(){
     try {
       if (op.type === "save") await rpc("yag_save_entry", {p_key:KEY, p_entry:op.entry});
       else if (op.type === "delete") await rpc("yag_delete_entry", {p_key:KEY, p_id:op.id});
+      else if (op.type === "daily") await rpc("yag_save_daily", {p_key:KEY, p_day:op.day, p_field:op.field, p_value:op.value});
       else await rpc("yag_save_settings", {p_key:KEY, p_settings:op.settings});
       online = true; pending.shift(); saveCache();
     } catch (e) {
@@ -527,7 +549,7 @@ async function refresh(){
     online = true; loadedOnce = true;
     if (!photoBusy){ photoDays = new Set(data.photos || []); for (const k of [...photoCache.keys()]) if (!photoDays.has(k)) photoCache.delete(k); }
     if (!pending.length){
-      settings = withDefaults(data.settings);
+      settings = withDefaults(data.settings); daily = new Map(Object.entries(data.daily || {}));
       entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, time:e.time || null, time_end:e.time_end || null, created:e.created, updated:e.updated}]));
       trash = (data.deleted || []).map(e => ({id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, time:e.time || null, time_end:e.time_end || null, created:e.created, updated:e.updated, deleted:e.deleted}));
       if ($("trash-veil").classList.contains("open")) drawTrash();
@@ -622,12 +644,13 @@ function renderWeek(today){
   $("sub").textContent = shortDate(ws) + " — " + shortDate(we) + " " + b.y;
   $("yr").textContent = shortDate(ws); document.title = "Planner week of " + shortDate(ws);
   const box = $("week"); box.textContent = "";
-  let total = 0, done = 0, busiest = null, most = 0;
+  let total = 0, done = 0, busiest = null, most = 0, moved = 0;
   for (let n = ws; n <= we; n++){
     const d = dayInfo(n), p = parts(n), card = el("section", "wday" + (n === today ? " is-today" : "") + (settings.shade && wd(n) >= 5 ? " we" : ""));
     const h = el("button", "h"); h.type = "button"; h.append(el("strong", "", WDLONG[wd(n)]), el("span", "", p.d + " " + MONTHS[p.m - 1].slice(0, 3))); h.setAttribute("aria-label", "Open " + longDate(n)); h.onclick = () => setView("day", n);
     card.append(h);
     if (photoDays.has(iso(n))) card.append(el("span", "tag", "Photo"));
+    if (dailyOf(iso(n)).exercise){ card.append(el("span", "tag", "Exercise")); moved++; }
     if (d.hol) card.append(el("div", "holi", d.hol));
     d.events.forEach(en => card.append(evButton(en, n)));
     d.tasks.forEach(en => card.append(taskRow(en, n)));
@@ -641,6 +664,7 @@ function renderWeek(today){
   const t1 = el("span"); t1.append(el("b", "", total ? done + " of " + total : "No"), document.createTextNode(total ? " to-dos done" : " to-dos this week yet"));
   sum.append(bar, t1);
   if (busiest != null){ const t2 = el("span"); t2.append(document.createTextNode("Busiest day: "), el("b", "", WDLONG[wd(busiest)])); sum.append(t2); }
+  if (moved){ const t3 = el("span"); t3.append(document.createTextNode("Exercise on "), el("b", "", moved + (moved === 1 ? " day" : " days"))); sum.append(t3); }
 }
 let dayDrawn = 0, photoDays = new Set();
 const photoCache = new Map(), photoLoading = new Set(); let photoBusy = false;
@@ -732,8 +756,44 @@ function renderDay(today){
   const note = $("dv-note");
   if (document.activeElement !== note || dayDrawn !== n) note.value = d.note ? d.note.text : "";   // never overwrite what is being typed
   if (dayDrawn !== n || photoDays.has(iso(n)) !== (photoCache.has(iso(n)) || photoLoading.has(iso(n)))) drawPhoto(n);
+  drawDaily(n);
   dayDrawn = n;
 }
+function parseWeight(v){
+  v = v.trim().replace(",", ".").replace(/\s*kg$/i, ""); if (!/^\d{2,3}(\.\d{1,2})?$/.test(v)) return null;
+  const w = Math.round(parseFloat(v) * 10) / 10; return w >= 20 && w <= 400 ? w : null;
+}
+function drawDaily(n){
+  const key = iso(n), cur = dailyOf(key);
+  DAILY.forEach(f => { const box = $("dl-" + f); if (document.activeElement !== box || dayDrawn !== n) box.value = cur[f] || ""; });   // never overwrite what is being typed
+  const pts = [...daily].filter(([k, v]) => v.weight && k <= key).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-30).map(([k, v]) => ({k, w: parseFloat(v.weight)}));
+  const nt = $("dl-weight-note"), here = cur.weight ? parseFloat(cur.weight) : null, prev = pts.filter(p => p.k < key).pop();
+  if (document.activeElement !== $("dl-weight") || dayDrawn !== n){
+    const diff = here != null && prev ? Math.round((here - prev.w) * 10) / 10 : 0, when = prev ? shortDate(fromIso(prev.k)) : "";
+    nt.className = "wnote";
+    nt.textContent = !prev ? "" : here == null ? "Last: " + prev.w + " kg on " + when : diff === 0 ? "Same as " + when : Math.abs(diff).toFixed(1) + " kg " + (diff < 0 ? "less" : "more") + " than " + when;
+  }
+  const sp = $("dl-spark"), cap = $("dl-spark-cap"); sp.textContent = ""; cap.hidden = pts.length < 2; sp.toggleAttribute("hidden", pts.length < 2);   // an svg has no .hidden property
+  if (pts.length >= 2){
+    const lo = Math.min(...pts.map(p => p.w)), hi = Math.max(...pts.map(p => p.w)), X = i => 5 + i / (pts.length - 1) * 290, Y = w => hi === lo ? 22 : 38 - (w - lo) / (hi - lo) * 32;
+    const NS = "http://www.w3.org/2000/svg", pl = document.createElementNS(NS, "polyline"); pl.setAttribute("points", pts.map((p, i) => X(i).toFixed(1) + "," + Y(p.w).toFixed(1)).join(" ")); sp.append(pl);
+    const i = pts.findIndex(p => p.k === key);
+    if (i >= 0){ const dot = document.createElementNS(NS, "line"), x = X(i), y = Y(pts[i].w).toFixed(1); dot.setAttribute("x1", x.toFixed(2)); dot.setAttribute("x2", (x + .01).toFixed(2)); dot.setAttribute("y1", y); dot.setAttribute("y2", y); sp.append(dot); }
+    cap.textContent = "Your last " + pts.length + " weigh-ins, " + lo + " to " + hi + " kg";
+  }
+}
+function saveDaily(field){
+  if (view !== "day" || !dayDrawn) return;
+  const key = iso(dayDrawn), box = $("dl-" + field); let v = box.value.trim();
+  if (field === "weight" && v){
+    const w = parseWeight(v);
+    if (w == null){ const nt = $("dl-weight-note"); nt.textContent = "Type a number in kilograms, like 72.5"; nt.className = "wnote bad"; return; }
+    v = String(w);
+  }
+  if ((dailyOf(key)[field] || "") === v) return;
+  queue({type:"daily", day:key, field, value:v});
+}
+function commitDay(){ saveNote(); DAILY.forEach(saveDaily); }      // keep anything typed before the day page changes
 function saveNote(){
   if (view !== "day" || !dayDrawn) return;
   const n = dayDrawn, text = $("dv-note").value.trim().slice(0, 1000), cur = dayInfo(n).note;
@@ -748,13 +808,13 @@ function addQuickTask(){
   inp.value = ""; queue({type:"save", entry:{id:uuid(), start:iso(cursor), end:null, text:text.slice(0, 200), cat:0, yearly:false, kind:"task", done:false, created:now, updated:now}}); inp.focus();
 }
 function setView(v, n){
-  if (view === "day") saveNote();
+  if (view === "day") commitDay();
   view = v; if (n) cursor = n; hoursFor = 0; try { localStorage.setItem("yag:view", v); } catch (e) {}
   closeSheets(); render(); scrollTo(0, 0);
 }
 function stepBy(dir){
   if (view === "year") return setYear(settings.year + dir);
-  if (view === "day") saveNote();
+  if (view === "day") commitDay();
   cursor += dir * (view === "week" ? 7 : 1); render();
 }
 
@@ -908,7 +968,7 @@ function boot(){
   $("s-month").append(...MONTHS.map((m, i) => { const o = el("option", "", m); o.value = i + 1; return o; }));
   $("yr-prev").onclick = () => stepBy(-1); $("yr-next").onclick = () => stepBy(1);
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => setView(b.dataset.v, view === "year" && b.dataset.v !== "year" ? todayNum() : 0));
-  $("btn-today").onclick = () => { const t = todayNum(); if (view !== "year"){ if (view === "day") saveNote(); cursor = t; return render(); } if (!model.days.has(t)) setYear(parts(t).y - (parts(t).m < settings.firstMonth ? 1 : 0)); setTimeout(() => { const r = $("today-row"); if (r) r.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); };
+  $("btn-today").onclick = () => { const t = todayNum(); if (view !== "year"){ if (view === "day") commitDay(); cursor = t; return render(); } if (!model.days.has(t)) setYear(parts(t).y - (parts(t).m < settings.firstMonth ? 1 : 0)); setTimeout(() => { const r = $("today-row"); if (r) r.scrollIntoView({behavior:"smooth", block:"center"}); }, 60); };
   $("btn-add").onclick = () => { const t = todayNum(); openDay(view === "year" ? (model.days.has(t) ? t : model.first) : cursor); $("f-text").focus(); };
   $("f-kind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v));
   $("f-repeat").onchange = () => drawRepeat(); $("f-start").onchange = () => drawRepeat();
@@ -942,6 +1002,13 @@ function boot(){
   addEventListener("online", () => { online = true; pending.length ? flush() : refresh(); });
   addEventListener("offline", () => { online = false; setStatus(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && KEY) { pending.length ? flush() : refresh(); render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && KEY && view === "day") commitDay(); });
+  DAILY.forEach(f => {
+    const box = $("dl-" + f); let tm = 0;
+    if (f !== "weight") box.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => saveDaily(f), 1200); });
+    box.addEventListener("blur", () => { clearTimeout(tm); saveDaily(f); }); box.addEventListener("change", () => saveDaily(f));
+    if (box.tagName === "INPUT") box.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); saveDaily(f); box.blur(); } });
+  });
   setInterval(() => { if (KEY && !document.hidden && !document.querySelector(".veil.open")) pending.length ? flush() : refresh(); }, 45000);
   let k = keyFrom(location.hash) || keyFrom(location.search);
   if (!k) { try { k = localStorage.getItem("yag:key") || ""; } catch (e) {} }
