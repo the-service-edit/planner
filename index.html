@@ -130,6 +130,31 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .dayv .task>button.box{width:32px;height:32px;font-size:19px}
 .dayv .task>button.tx{font-size:17px;padding:5px 0}
 .dayv .empty{color:var(--muted);font-size:15px;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;padding-top:10px}
+.tile{border:1px solid var(--hair);border-radius:10px;padding:12px 14px;min-width:0}
+.tile small{display:block;font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--clay)}
+.tile strong{display:block;font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.15;margin-top:4px}
+.tile span{display:block;font-size:13px;color:var(--muted)}
+#mo-empty{margin-top:16px}
+.mchart{position:relative;height:190px}
+.mchart svg{position:absolute;left:46px;top:10px;width:calc(100% - 56px);height:calc(100% - 36px);overflow:visible}
+.mchart polyline{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mchart .g{stroke:var(--hair);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.mchart .pt{stroke:var(--clay);stroke-width:8;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mchart .yl,.mchart .xl{position:absolute;font-size:12px;color:var(--muted);white-space:nowrap}
+.mchart .yl{left:0;width:40px;text-align:right;transform:translateY(-50%)}
+.mchart .xl{bottom:0;transform:translateX(-50%)}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:440px}
+.mcal .wd{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:2px}
+.mcal button{border:1px solid var(--hair);background:#fff;border-radius:8px;min-height:40px;font-size:14px;color:var(--ink);padding:0}
+.mcal button.on{background:var(--c9);border-color:var(--c9);color:var(--d9);font-weight:700}
+.mcal button.fut{color:var(--muted);border-style:dashed}
+.mcal button.now{box-shadow:0 0 0 2px var(--ink)}
+.mcal i{visibility:hidden}
+.mlist{margin-top:10px}
+.mlist button{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);background:none;padding:10px 0;font-size:16px;color:var(--ink)}
+.mlist button b{flex:0 0 62px;font-weight:400;font-size:14px;color:var(--muted)}
+.mlist button span{min-width:0;overflow-wrap:anywhere;white-space:pre-line}
 .inline{display:flex;gap:8px;margin-top:10px}
 .inline .in{flex:1}
 .ev .tm{font-weight:600;margin-right:3px;white-space:nowrap}
@@ -260,7 +285,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
     </div>
     <div class="tools">
       <div class="views" role="group" aria-label="View">
-        <button id="v-year" type="button" data-v="year">Year</button><button id="v-week" type="button" data-v="week">Week</button><button id="v-day" type="button" data-v="day">Day</button>
+        <button id="v-year" type="button" data-v="year">Year</button><button id="v-month" type="button" data-v="month">Month</button><button id="v-week" type="button" data-v="week">Week</button><button id="v-day" type="button" data-v="day">Day</button>
       </div>
       <div class="step" role="group" aria-label="Move back or forward">
         <button id="yr-prev" type="button" aria-label="Earlier">&#8249;</button><span id="yr">&nbsp;</span><button id="yr-next" type="button" aria-label="Later">&#8250;</button>
@@ -277,6 +302,19 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <div id="key" class="key" aria-label="Colour key"></div>
       <nav id="jump" class="jump" aria-label="Jump to month"></nav>
       <div id="months" class="months"></div>
+    </div>
+    <div id="view-month" class="dayv" hidden>
+      <div id="mo-tiles" class="tiles"></div>
+      <p id="mo-empty" class="empty" hidden>Nothing logged for this month yet. Fill in "My day" on a day page and it will show up here.</p>
+      <h4>WEIGHT <span id="mo-weight-note"></span></h4>
+      <div id="mo-chart" class="mchart" role="img"></div>
+      <h4>EXERCISE <span id="mo-ex-note"></span></h4>
+      <div id="mo-cal" class="mcal"></div>
+      <div id="mo-ex" class="mlist"></div>
+      <h4>THANKFUL FOR <span id="mo-thanks-note"></span></h4>
+      <div id="mo-thanks" class="mlist"></div>
+      <h4>MEAL PREP <span id="mo-meals-note"></span></h4>
+      <div id="mo-meals" class="mlist"></div>
     </div>
     <div id="view-week" hidden>
       <div id="week-sum" class="sum"></div>
@@ -314,7 +352,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
         <button id="dv-photo-del" class="btn danger" type="button" hidden>Remove photo</button>
       </div>
     </div>
-    <p class="foot">Tap any day to add or change what's on. Use Week and Day for to-dos and notes. Everything saves by itself and appears on your other devices.</p>
+    <p class="foot">Tap any day to add or change what's on. Use Week and Day for to-dos and notes, and Month to see how you went. Everything saves by itself and appears on your other devices.</p>
   </main>
 </div>
 
@@ -584,9 +622,10 @@ function render(){
   if (!cursor) cursor = today;
   model = buildYear(settings, entries.values(), today);
   document.querySelectorAll(".views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
-  $("view-year").hidden = view !== "year"; $("view-week").hidden = view !== "week"; $("view-day").hidden = view !== "day";
+  $("view-year").hidden = view !== "year"; $("view-week").hidden = view !== "week"; $("view-day").hidden = view !== "day"; $("view-month").hidden = view !== "month";
   $("btn-print").hidden = view !== "year";
   if (view === "week") return renderWeek(today);
+  if (view === "month") return renderMonth(today);
   if (view === "day") return renderDay(today);
   const y2 = model.months[11].y;
   $("title").textContent = settings.firstMonth === 1 ? String(settings.year) : settings.year + " – " + String(settings.year + 1).slice(-2);
@@ -638,6 +677,57 @@ function render(){
   });
 }
 
+function renderMonth(today){
+  const p = parts(cursor), y = p.y, m = p.m, first = dnum(y, m, 1), len = mlen(y, m), last = first + len - 1;
+  const current = today >= first && today <= last, future = first > today, soFar = current ? today - first + 1 : len;
+  $("title").textContent = MONTHS[m - 1]; $("sub").textContent = y + " \u00b7 How did I go" + (current ? " so far" : "");
+  $("yr").textContent = MONTHS[m - 1].slice(0, 3) + " " + y; document.title = "Planner " + MONTHS[m - 1] + " " + y;
+  const ex = [], thanks = [], meals = [], wts = [];
+  for (let n = first; n <= last; n++){ const d = dailyOf(iso(n)); if (d.exercise) ex.push({n, text:d.exercise}); if (d.thanks) thanks.push({n, text:d.thanks}); if (d.meals) meals.push({n, text:d.meals}); if (d.weight) wts.push({n, w:parseFloat(d.weight)}); }
+  let tasks = 0, done = 0;
+  for (const en of entries.values()) if (kindOf(en) === "task"){ const k = fromIso(en.start); if (k >= first && k <= last){ tasks++; if (en.done) done++; } }
+  const days = k => k + (k === 1 ? " day" : " days"), when = n => parts(n).d + " " + MONTHS[parts(n).m - 1].slice(0, 3), dayTag = n => WD[wd(n)] + " " + parts(n).d;
+  // the headline numbers
+  const tiles = $("mo-tiles"); tiles.textContent = "";
+  const tile = (id, label, big, small) => { const t = el("div", "tile"); t.id = id; t.append(el("small", "", label), el("strong", "", big), el("span", "", small)); tiles.append(t); };
+  tile("mo-t-ex", "EXERCISE", String(ex.length), future ? "days" : "of " + days(soFar) + (current ? " so far" : ""));
+  tile("mo-t-thanks", "THANKFUL", String(thanks.length), thanks.length === 1 ? "day noted" : "days noted");
+  const w0 = wts[0], w1 = wts[wts.length - 1], diff = wts.length > 1 ? Math.round((w1.w - w0.w) * 10) / 10 : 0;
+  tile("mo-t-weight", "WEIGHT", wts.length ? w1.w + " kg" : "\u2013", !wts.length ? "no weigh-ins" : wts.length === 1 ? "one weigh-in, on " + when(w1.n) : diff === 0 ? "same as on " + when(w0.n) : Math.abs(diff).toFixed(1) + " kg " + (diff < 0 ? "less" : "more") + " than on " + when(w0.n));
+  tile("mo-t-meals", "MEAL PREP", String(meals.length), meals.length === 1 ? "day" : "days");
+  tile("mo-t-tasks", "TO-DOS", tasks ? done + " of " + tasks : "\u2013", tasks ? "done" : "none this month");
+  $("mo-empty").hidden = !!(ex.length || thanks.length || meals.length || wts.length);
+  // weight across the month
+  const ch = $("mo-chart"); ch.textContent = ""; ch.style.height = wts.length > 1 ? "" : "auto";
+  $("mo-weight-note").textContent = wts.length ? wts.length + (wts.length === 1 ? " weigh-in" : " weigh-ins") : "";
+  if (wts.length < 2){ ch.append(el("p", "empty", wts.length ? "One weigh-in so far: " + w1.w + " kg on " + when(w1.n) + ". Add another day to see the line." : "No weigh-ins this month.")); ch.removeAttribute("aria-label"); }
+  else {
+    const lo = Math.min(...wts.map(x => x.w)), hi = Math.max(...wts.map(x => x.w)), fx = n => (n - first) / (len - 1), fy = w => hi === lo ? .5 : .08 + (hi - w) / (hi - lo) * .84;
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 1000 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    const mk = (tag, cls, at) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); return e; };
+    const marks = hi === lo ? [hi] : [hi, lo];
+    marks.forEach(v => mk("line", "g", {x1:0, x2:1000, y1:(fy(v) * 100).toFixed(2), y2:(fy(v) * 100).toFixed(2)}));
+    mk("polyline", "", {points: wts.map(x => (fx(x.n) * 1000).toFixed(1) + "," + (fy(x.w) * 100).toFixed(2)).join(" ")});
+    wts.forEach(x => { const X = fx(x.n) * 1000, Y = (fy(x.w) * 100).toFixed(2); mk("line", "pt", {x1:X.toFixed(2), x2:(X + .01).toFixed(2), y1:Y, y2:Y}); });
+    ch.append(svg);
+    marks.forEach(v => { const l = el("span", "yl", String(v)); l.style.top = "calc(10px + (100% - 36px) * " + fy(v).toFixed(4) + ")"; ch.append(l); });
+    [1, 8, 15, 22, len].forEach(dd => { const l = el("span", "xl", String(dd)); l.style.left = "calc(46px + (100% - 56px) * " + ((dd - 1) / (len - 1)).toFixed(4) + ")"; ch.append(l); });
+    const low = wts.reduce((a, b) => b.w < a.w ? b : a), high = wts.reduce((a, b) => b.w > a.w ? b : a);
+    ch.setAttribute("aria-label", "Weight in " + MONTHS[m - 1] + ": " + wts.map(x => when(x.n) + " " + x.w + " kg").join(", "));
+    $("mo-weight-note").textContent = hi === lo ? wts.length + " weigh-ins, all " + hi + " kg" : "Lowest " + low.w + " on " + when(low.n) + " \u00b7 highest " + high.w + " on " + when(high.n);
+  }
+  // exercise: a calendar of the days, then what was done
+  const cal = $("mo-cal"); cal.textContent = ""; const order = settings.weekStart === "sun" ? [6,0,1,2,3,4,5] : [0,1,2,3,4,5,6], exDays = new Set(ex.map(x => x.n));
+  order.forEach(w => cal.append(el("div", "wd", WD[w])));
+  for (let i = 0; i < (wd(first) - order[0] + 7) % 7; i++) cal.append(el("i"));
+  for (let n = first; n <= last; n++){ const b = el("button", (exDays.has(n) ? "on" : n > today ? "fut" : "") + (n === today ? " now" : ""), parts(n).d); b.type = "button"; b.setAttribute("aria-label", longDate(n) + (exDays.has(n) ? ": exercise" : "")); b.onclick = () => setView("day", n); cal.append(b); }
+  $("mo-ex-note").textContent = ex.length ? days(ex.length) : "";
+  const list = (id, rows, none) => { const box = $(id); box.textContent = ""; if (!rows.length) return box.append(el("p", "empty", none));
+    rows.forEach(r => { const b = el("button"); b.type = "button"; b.append(el("b", "", dayTag(r.n)), el("span", "", r.text)); b.onclick = () => setView("day", r.n); box.append(b); }); };
+  list("mo-ex", ex, "No exercise logged this month.");
+  $("mo-thanks-note").textContent = thanks.length ? days(thanks.length) : ""; list("mo-thanks", thanks, "Nothing noted this month.");
+  $("mo-meals-note").textContent = meals.length ? days(meals.length) : ""; list("mo-meals", meals, "No meal prep noted this month.");
+}
 function renderWeek(today){
   const ws = weekStart(cursor), we = ws + 6, a = parts(ws), b = parts(we);
   $("title").textContent = "Week of " + a.d + " " + MONTHS[a.m - 1];
@@ -815,6 +905,7 @@ function setView(v, n){
 function stepBy(dir){
   if (view === "year") return setYear(settings.year + dir);
   if (view === "day") commitDay();
+  if (view === "month"){ const p = parts(cursor), k = p.y * 12 + (p.m - 1) + dir; cursor = dnum(Math.floor(k / 12), k % 12 + 1, 1); return render(); }
   cursor += dir * (view === "week" ? 7 : 1); render();
 }
 
@@ -961,7 +1052,7 @@ function showGate(msg){ $("app").hidden = true; $("gate").hidden = false; $("gat
 function start(k){
   KEY = k; $("gate").hidden = true; $("app").hidden = false;
   if (!/[#&]k=/.test(location.hash)) { try { history.replaceState(null, "", "#k=" + KEY); } catch (e) {} }   // keeps the key in the address for Add to Home Screen
-  loadCache(); try { const v = localStorage.getItem("yag:view"); if (v === "week" || v === "day") view = v; } catch (e) {} render(); setStatus();
+  loadCache(); try { const v = localStorage.getItem("yag:view"); if (v === "week" || v === "day" || v === "month") view = v; } catch (e) {} render(); setStatus();
   if (pending.length) flush(); else refresh();
 }
 function boot(){
