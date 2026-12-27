@@ -40,6 +40,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;margin:2px 0 0}
 .sub{font-size:13px;color:var(--muted);margin-top:2px}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+[hidden]{display:none!important}
 .btn{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:0 14px;min-height:40px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .btn:active{background:var(--input)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -78,6 +79,11 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .day .w{font-size:11.5px;color:var(--muted)}
 .day .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .day.blank{pointer-events:none}
+.day .t.multi{display:flex;align-self:stretch;margin-right:-6px}
+.sg{flex:0 1 auto;min-width:26px;display:flex;align-items:center;padding:0 6px;overflow:hidden}
+.sg:first-child{padding-left:0}.sg:last-child{flex-grow:1}
+.sg+.sg{border-left:1.5px solid #fff}
+.sg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* one state per day — the same rule the spreadsheet uses */
 .s1{background:var(--c1);color:var(--d1)}.s2{background:var(--c2);color:var(--d2)}.s3{background:var(--c3);color:var(--d3)}.s4{background:var(--c4);color:var(--d4)}
 .s5{background:var(--c5);color:var(--d5)}.s6{background:var(--c6);color:var(--d6)}.s7{background:var(--c7);color:var(--d7)}.s8{background:var(--c8);color:var(--d8)}
@@ -144,6 +150,9 @@ textarea.in{min-height:130px;resize:vertical;line-height:1.4;font-family:inherit
   :where(.mini) button{height:34px;font-size:15px}.mini .wd{font-size:12px}
   .day{grid-template-columns:36px 42px 1fr auto}.day .w{font-size:13px}
   .day .t{white-space:normal;padding:6px 0;line-height:1.25}
+  .day .t.multi{flex-direction:column;padding:0;overflow:visible}
+  .sg{min-width:0;padding:6px 6px 6px 0}.sg span{white-space:normal}
+  .sg+.sg{border-left:0;border-top:1.5px solid #fff;margin-left:-6px;padding-left:6px}
   .hide-phone{display:none}
   .views{flex:1 1 100%}.views button{flex:1}
   .week{grid-template-columns:1fr}
@@ -201,7 +210,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   .month{break-inside:avoid}
   .mh h2{font-size:11pt}.mh span{font-size:6pt}
   .mini{margin:.5mm 0 1mm}:where(.mini) button{height:2.9mm;font-size:5.6pt}.mini .wd{font-size:5.2pt;padding:.4mm 0 0}
-  .day{grid-template-columns:5mm 6mm 1fr;padding:0;min-height:0;height:var(--row)}.day .w{font-size:5.6pt}.day .t{white-space:nowrap}
+  .day{grid-template-columns:5mm 6mm 1fr;padding:0;min-height:0;height:var(--row)}.day .w{font-size:5.6pt}.day .t{white-space:nowrap}.day .t.multi{margin-right:0}.sg{min-width:3mm;padding:0 .7mm}.sg+.sg{border-left-width:.25mm}
 }
 </style>
 </head>
@@ -414,6 +423,8 @@ function buildYear(settings, entries, today){
     d.text = [d.hol, ...d.items.map(en => en.text)].filter(Boolean).join("  \u00b7  ");
     d.state = s.fade && n < today ? ((d.items.length || d.hol) ? 12 : 13) : pr < 99 ? catState(pr) : d.hol ? 10 : (s.shade && wd(n) >= 5) ? 11 : 0;
     d.today = n === today;
+    const sg = d.state === 12 || d.state === 13 ? [] : [...(d.hol ? [{text:d.hol, state:10}] : []), ...d.items.map(en => ({text:en.text, state:catState(en.cat)}))];
+    d.segs = new Set(sg.map(g => g.state)).size > 1 ? sg : [];
     days.set(n, d);
   }
   return {months, first, last, days};
@@ -505,6 +516,7 @@ async function refresh(){
 
 /* ---------- drawing ---------- */
 const shortDate = n => { const p = parts(n); return p.d + " " + MONTHS[p.m - 1].slice(0, 3); };
+const stateBg = st => st === 14 ? "var(--c9)" : st === 9 ? "var(--sand)" : st === 10 ? "var(--blush)" : "var(--c" + st + ")";
 function evButton(en, n){ const b = el("button", "ev s" + catState(en.cat), en.text); b.type = "button"; b.onclick = () => { openDay(n); fillForm(en); }; return b; }
 function taskRow(en, n){
   const r = el("div", "task" + (en.done ? " done" : "")), box = el("button", "box", en.done ? "\u2713" : ""), tx = el("button", "tx", en.text);
@@ -547,7 +559,9 @@ function render(){
     for (let i = 0; i < 42; i++){
       const n = start + i, p = parts(n), inMonth = p.m === mo.m && p.y === mo.y, b = el("button", "", p.d); b.type = "button";
       if (!inMonth){ b.className = "out"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
-      else { const d = model.days.get(n); b.className = d.today ? "today" : "s" + d.state; b.setAttribute("aria-label", p.d + " " + MONTHS[mo.m - 1] + (d.text ? ": " + d.text : "")); b.onclick = () => openDay(n); }
+      else { const d = model.days.get(n); b.className = d.today ? "today" : "s" + (d.segs.length ? d.segs[0].state : d.state);
+        if (d.segs.length && !d.today){ const cols = [...new Set(d.segs.map(g => g.state))].slice(0, 3).map(stateBg); b.style.background = "linear-gradient(135deg," + cols.map((c, i) => c + " " + (100 * i / cols.length) + "% " + (100 * (i + 1) / cols.length) + "%").join(",") + ")"; }
+        b.setAttribute("aria-label", p.d + " " + MONTHS[mo.m - 1] + (d.text ? ": " + d.text : "")); b.onclick = () => openDay(n); }
       mini.append(b);
     }
     sec.append(mini);
@@ -557,8 +571,10 @@ function render(){
       if (dd > len){ row.classList.add("blank"); row.tabIndex = -1; row.setAttribute("aria-hidden", "true"); row.append(el("span", "n"), el("span", "w"), el("span", "t")); }
       else {
         const n = first + dd - 1, d = model.days.get(n);
-        row.classList.add("s" + d.state); if (d.today){ row.classList.add("today"); row.id = "today-row"; }
-        row.append(el("span", "n", dd), el("span", "w", WD[wd(n)]), el("span", "t", d.text));
+        const mixed = d.segs.length > 0, t = el("span", mixed ? "t multi" : "t", mixed ? "" : d.text);
+        if (mixed) d.segs.forEach(g => { const c = el("span", "sg s" + g.state); c.style.minWidth = "min(" + (g.text.length * .5 + 1).toFixed(1) + "em," + (100 / d.segs.length).toFixed(2) + "%)"; c.append(el("span", "", g.text)); t.append(c); });   // short entries stay whole, long ones give way
+        row.classList.add("s" + (mixed ? d.segs[0].state : d.state)); if (d.today){ row.classList.add("today"); row.id = "today-row"; }
+        row.append(el("span", "n", dd), el("span", "w", WD[wd(n)]), t);
         if (open.get(n)) row.append(el("span", "b", open.get(n) + " to do"));
         row.onclick = () => openDay(n);
       }
@@ -598,7 +614,7 @@ let dayDrawn = 0, photoDays = new Set();
 const photoCache = new Map(), photoLoading = new Set(); let photoBusy = false;
 function drawPhoto(n, msg){
   const key = iso(n), img = $("dv-img"), has = photoCache.has(key);
-  img.hidden = !has; if (has) img.src = photoCache.get(key);
+  img.hidden = !has; if (has) img.src = photoCache.get(key); else img.removeAttribute("src");
   $("dv-photo-del").hidden = !has; $("dv-photo-del").textContent = "Remove photo"; $("dv-photo-del").dataset.sure = "";
   $("dv-file-label").textContent = has ? "Change photo" : "Add a photo";
   $("dv-photo-msg").textContent = msg != null ? msg : has ? "" : photoDays.has(key) ? "Loading photo\u2026" : "No photo for this day yet.";
