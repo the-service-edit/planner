@@ -121,6 +121,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .task.done>button.box{background:var(--d6);border-color:var(--d6)}
 .task>button.tx{flex:1;border:0;background:none;padding:3px 0;text-align:left;font-size:14.5px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .task.done>button.tx{color:var(--past);text-decoration:line-through}
+.task .from{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
 .addq{border:0;background:none;color:var(--muted);font-size:13.5px;text-align:left;padding:6px 0 2px;margin-top:auto}
 .dayv{max-width:760px;margin:0 auto;padding-top:8px}
 .dayv h4{font-size:11px;letter-spacing:.09em;color:var(--clay);margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
@@ -514,17 +515,19 @@ function buildYear(settings, entries, today){
 
 /* ---------- any single day (week and day views can step outside the planner year) ---------- */
 const kindOf = e => e.kind || "event";
+// A to-do that isn't ticked off moves forward to today; once ticked it stays on the day it was done. Nothing is rewritten until it is ticked.
+const taskDay = (en, today) => { const s0 = fromIso(en.start); return s0 == null ? null : !en.done && s0 < today ? today : s0; };
 function dayInfo(n){
-  const p = parts(n), out = {hol: holidays(p.y, settings.holidays).get(n) || "", events: [], tasks: [], note: null};
+  const p = parts(n), today = todayNum(), out = {hol: holidays(p.y, settings.holidays).get(n) || "", events: [], tasks: [], note: null};
   for (const en of entries.values()){
     const s0 = fromIso(en.start); if (s0 == null) continue;
     const k = kindOf(en);
-    if (k === "task"){ if (s0 === n) out.tasks.push(en); continue; }
+    if (k === "task"){ if (taskDay(en, today) === n) out.tasks.push(en); continue; }
     if (k === "note"){ if (s0 === n) out.note = en; continue; }
     if (en.text && occursOn(en, n)) out.events.push(en);
   }
   const by = (a, b) => ((a.created || a.updated || "") < (b.created || b.updated || "") ? -1 : 1);
-  out.events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : by(a, b))).sort(byTime); out.tasks.sort(by);
+  out.events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : by(a, b))).sort(byTime); out.tasks.sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : by(a, b));   // carried-over ones first, oldest at the top
   return out;
 }
 const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7) % 7);
@@ -613,7 +616,9 @@ function evButton(en, n){ const b = el("button", "ev s" + catState(en.cat)); b.t
 function taskRow(en, n){
   const r = el("div", "task" + (en.done ? " done" : "")), box = el("button", "box", en.done ? "\u2713" : ""), tx = el("button", "tx", en.text);
   box.type = tx.type = "button"; box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!en.done)); box.setAttribute("aria-label", (en.done ? "Done: " : "Not done: ") + en.text);
-  box.onclick = () => queue({type:"save", entry:{...en, done:!en.done, updated:new Date().toISOString()}});
+  const s0 = fromIso(en.start), carried = !en.done && s0 != null && s0 < n;
+  if (carried){ r.classList.add("carried"); tx.append(el("small", "from", "from " + WD[wd(s0)] + " " + parts(s0).d + " " + MONTHS[parts(s0).m - 1].slice(0, 3))); }
+  box.onclick = () => queue({type:"save", entry:{...en, done:!en.done, start: carried ? iso(n) : en.start, updated:new Date().toISOString()}});   // ticking a carried-over one files it under today
   tx.onclick = () => { openDay(n); fillForm(en); };
   r.append(box, tx); return r;
 }
@@ -633,7 +638,7 @@ function render(){
   $("yr").textContent = settings.year;
   document.title = "Planner " + $("title").textContent;
   const open = new Map();
-  for (const en of entries.values()) if (kindOf(en) === "task" && !en.done){ const k = fromIso(en.start); open.set(k, (open.get(k) || 0) + 1); }
+  for (const en of entries.values()) if (kindOf(en) === "task" && !en.done){ const k = taskDay(en, today); open.set(k, (open.get(k) || 0) + 1); }
 
   const key = $("key"); key.textContent = "";
   const addKey = (cls, label) => { const s = el("span"); const i = el("i", cls); s.append(i, document.createTextNode(label)); key.append(s); };
@@ -685,7 +690,7 @@ function renderMonth(today){
   const ex = [], thanks = [], meals = [], wts = [];
   for (let n = first; n <= last; n++){ const d = dailyOf(iso(n)); if (d.exercise) ex.push({n, text:d.exercise}); if (d.thanks) thanks.push({n, text:d.thanks}); if (d.meals) meals.push({n, text:d.meals}); if (d.weight) wts.push({n, w:parseFloat(d.weight)}); }
   let tasks = 0, done = 0;
-  for (const en of entries.values()) if (kindOf(en) === "task"){ const k = fromIso(en.start); if (k >= first && k <= last){ tasks++; if (en.done) done++; } }
+  for (const en of entries.values()) if (kindOf(en) === "task"){ const k = taskDay(en, today); if (k >= first && k <= last){ tasks++; if (en.done) done++; } }
   const days = k => k + (k === 1 ? " day" : " days"), when = n => parts(n).d + " " + MONTHS[parts(n).m - 1].slice(0, 3), dayTag = n => WD[wd(n)] + " " + parts(n).d;
   // the headline numbers
   const tiles = $("mo-tiles"); tiles.textContent = "";
