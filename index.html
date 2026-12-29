@@ -316,6 +316,10 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <div id="mo-thanks" class="mlist"></div>
       <h4>MEAL PREP <span id="mo-meals-note"></span></h4>
       <div id="mo-meals" class="mlist"></div>
+      <div id="mo-ae-wrap" hidden>
+        <h4>THE ALCOHOL EXPERIMENT <span id="mo-ae-note"></span></h4>
+        <div id="mo-ae" class="mlist"></div>
+      </div>
     </div>
     <div id="view-week" hidden>
       <div id="week-sum" class="sum"></div>
@@ -342,6 +346,10 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <p id="dl-spark-cap" class="wnote cap" hidden></p>
       <label class="f" for="dl-meals">Meal prep</label>
       <textarea id="dl-meals" class="in short" maxlength="500" placeholder="Soup and roast veg for the week"></textarea>
+      <div id="dv-ae" hidden>
+        <h4>THE ALCOHOL EXPERIMENT</h4>
+        <textarea id="dl-alcohol" class="in" maxlength="4000" placeholder="Today's notes" aria-label="The Alcohol Experiment notes for this day"></textarea>
+      </div>
       <h4>NOTES</h4>
       <textarea id="dv-note" class="in" maxlength="1000" placeholder="Anything to remember for this day" aria-label="Notes for this day"></textarea>
       <h4>PHOTO OF THE DAY</h4>
@@ -404,6 +412,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
   <select id="s-hol" class="in"><option value="wa">Western Australia</option><option value="au">Australia (national days)</option><option value="off">Off</option></select>
   <label class="check"><input id="s-shade" type="checkbox"> Shade weekends</label>
   <label class="check"><input id="s-fade" type="checkbox"> Fade days that have passed</label>
+  <label class="check"><input id="s-alcohol" type="checkbox"> Show "The Alcohol Experiment" notes on each day</label>
   <h4>COLOUR NAMES</h4>
   <div id="s-cats"></div>
   <div class="row2"><button id="s-trash" class="btn grow" type="button">Recently deleted</button></div>
@@ -427,7 +436,7 @@ const SB_KEY = "sb_publishable_G97KoWEPj9kSSf92fROYgQ_AmbtXeeK";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const WD = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const WDLONG = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-const DEFAULTS = {year:2027, firstMonth:1, weekStart:"mon", holidays:"wa", shade:true, fade:true,
+const DEFAULTS = {year:2027, firstMonth:1, weekStart:"mon", holidays:"wa", shade:true, fade:true, alcohol:false,
   cats:["Birthday","Family","Work","Deadline","Travel","Health","Home","Goal","Finance"]};
 const withDefaults = o => { const r = {...DEFAULTS, ...(o || {})}; r.cats = DEFAULTS.cats.map((d, i) => (Array.isArray(r.cats) && typeof r.cats[i] === "string" ? r.cats[i] : d)); return r; };
 const catState = c => (c >= 1 && c <= 8 ? c : c === 9 ? 14 : 9);          // style class for a colour: 1-8, Finance, or "other"
@@ -549,7 +558,7 @@ function setStatus(){
   else if (!online){ s.textContent = "No internet. Showing what was last saved on this device."; s.className = "status warn"; }
   else { s.textContent = loadedOnce ? "All changes saved" : ""; s.className = "status"; }
 }
-const DAILY = ["thanks", "exercise", "weight", "meals"], dailyOf = key => daily.get(key) || {};
+const DAILY = ["thanks", "exercise", "weight", "meals", "alcohol"], dailyOf = key => daily.get(key) || {};
 function applyOp(op){
   if (op.type === "save"){ entries.set(op.entry.id, op.entry); trash = trash.filter(t => t.id !== op.entry.id); }
   else if (op.type === "delete"){ const gone = entries.get(op.id); if (gone) trash = [{...gone, deleted:new Date().toISOString()}, ...trash.filter(t => t.id !== op.id)]; entries.delete(op.id); }
@@ -687,8 +696,8 @@ function renderMonth(today){
   const current = today >= first && today <= last, future = first > today, soFar = current ? today - first + 1 : len;
   $("title").textContent = MONTHS[m - 1]; $("sub").textContent = y + " \u00b7 How did I go" + (current ? " so far" : "");
   $("yr").textContent = MONTHS[m - 1].slice(0, 3) + " " + y; document.title = "Planner " + MONTHS[m - 1] + " " + y;
-  const ex = [], thanks = [], meals = [], wts = [];
-  for (let n = first; n <= last; n++){ const d = dailyOf(iso(n)); if (d.exercise) ex.push({n, text:d.exercise}); if (d.thanks) thanks.push({n, text:d.thanks}); if (d.meals) meals.push({n, text:d.meals}); if (d.weight) wts.push({n, w:parseFloat(d.weight)}); }
+  const ex = [], thanks = [], meals = [], wts = [], ae = [];
+  for (let n = first; n <= last; n++){ const d = dailyOf(iso(n)); if (d.exercise) ex.push({n, text:d.exercise}); if (d.thanks) thanks.push({n, text:d.thanks}); if (d.meals) meals.push({n, text:d.meals}); if (d.alcohol) ae.push({n, text:d.alcohol}); if (d.weight) wts.push({n, w:parseFloat(d.weight)}); }
   let tasks = 0, done = 0;
   for (const en of entries.values()) if (kindOf(en) === "task"){ const k = taskDay(en, today); if (k >= first && k <= last){ tasks++; if (en.done) done++; } }
   const days = k => k + (k === 1 ? " day" : " days"), when = n => parts(n).d + " " + MONTHS[parts(n).m - 1].slice(0, 3), dayTag = n => WD[wd(n)] + " " + parts(n).d;
@@ -701,7 +710,7 @@ function renderMonth(today){
   tile("mo-t-weight", "WEIGHT", wts.length ? w1.w + " kg" : "\u2013", !wts.length ? "no weigh-ins" : wts.length === 1 ? "one weigh-in, on " + when(w1.n) : diff === 0 ? "same as on " + when(w0.n) : Math.abs(diff).toFixed(1) + " kg " + (diff < 0 ? "less" : "more") + " than on " + when(w0.n));
   tile("mo-t-meals", "MEAL PREP", String(meals.length), meals.length === 1 ? "day" : "days");
   tile("mo-t-tasks", "TO-DOS", tasks ? done + " of " + tasks : "\u2013", tasks ? "done" : "none this month");
-  $("mo-empty").hidden = !!(ex.length || thanks.length || meals.length || wts.length);
+  $("mo-empty").hidden = !!(ex.length || thanks.length || meals.length || wts.length || (settings.alcohol && ae.length));
   // weight across the month
   const ch = $("mo-chart"); ch.textContent = ""; ch.style.height = wts.length > 1 ? "" : "auto";
   $("mo-weight-note").textContent = wts.length ? wts.length + (wts.length === 1 ? " weigh-in" : " weigh-ins") : "";
@@ -732,6 +741,7 @@ function renderMonth(today){
   list("mo-ex", ex, "No exercise logged this month.");
   $("mo-thanks-note").textContent = thanks.length ? days(thanks.length) : ""; list("mo-thanks", thanks, "Nothing noted this month.");
   $("mo-meals-note").textContent = meals.length ? days(meals.length) : ""; list("mo-meals", meals, "No meal prep noted this month.");
+  $("mo-ae-wrap").hidden = !settings.alcohol; $("mo-ae-note").textContent = ae.length ? days(ae.length) : ""; if (settings.alcohol) list("mo-ae", ae, "No notes this month.");
 }
 function renderWeek(today){
   const ws = weekStart(cursor), we = ws + 6, a = parts(ws), b = parts(we);
@@ -860,6 +870,7 @@ function parseWeight(v){
 }
 function drawDaily(n){
   const key = iso(n), cur = dailyOf(key);
+  $("dv-ae").hidden = !settings.alcohol;                       // only on planners that have switched it on in Settings
   DAILY.forEach(f => { const box = $("dl-" + f); if (document.activeElement !== box || dayDrawn !== n) box.value = cur[f] || ""; });   // never overwrite what is being typed
   const pts = [...daily].filter(([k, v]) => v.weight && k <= key).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-30).map(([k, v]) => ({k, w: parseFloat(v.weight)}));
   const nt = $("dl-weight-note"), here = cur.weight ? parseFloat(cur.weight) : null, prev = pts.filter(p => p.k < key).pop();
@@ -1042,7 +1053,7 @@ function deleteForm(){
 /* ---------- settings ---------- */
 function openSettings(){
   $("s-year").value = settings.year; $("s-month").value = settings.firstMonth; $("s-hol").value = settings.holidays;
-  $("s-shade").checked = settings.shade; $("s-fade").checked = settings.fade;
+  $("s-shade").checked = settings.shade; $("s-fade").checked = settings.fade; $("s-alcohol").checked = !!settings.alcohol;
   $("s-week").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === settings.weekStart)));
   const box = $("s-cats"); box.textContent = "";
   settings.cats.forEach((c, i) => { const inp = el("input", "in s" + catState(i + 1)); inp.type = "text"; inp.maxLength = 18; inp.value = c; inp.id = "s-cat" + i; inp.setAttribute("aria-label", "Name for colour " + (i + 1)); inp.style.marginTop = "6px"; inp.onchange = () => { const cats = settings.cats.slice(); cats[i] = inp.value.trim().slice(0, 18); changeSettings({cats}); }; box.append(inp); });
@@ -1086,7 +1097,7 @@ function boot(){
   $("s-year").onchange = e => setYear(e.target.value);
   $("s-month").onchange = e => changeSettings({firstMonth:+e.target.value});
   $("s-hol").onchange = e => changeSettings({holidays:e.target.value});
-  $("s-shade").onchange = e => changeSettings({shade:e.target.checked}); $("s-fade").onchange = e => changeSettings({fade:e.target.checked});
+  $("s-shade").onchange = e => changeSettings({shade:e.target.checked}); $("s-fade").onchange = e => changeSettings({fade:e.target.checked}); $("s-alcohol").onchange = e => changeSettings({alcohol:e.target.checked});
   $("s-week").querySelectorAll("button").forEach(b => b.onclick = () => { changeSettings({weekStart:b.dataset.v}); $("s-week").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
   document.querySelectorAll(".veil").forEach(v => v.addEventListener("click", e => {
     if (e.target !== v) return;
