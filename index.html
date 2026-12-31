@@ -122,6 +122,9 @@ h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.05;marg
 .task>button.tx{flex:1;border:0;background:none;padding:3px 0;text-align:left;font-size:14.5px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .task.done>button.tx{color:var(--past);text-decoration:line-through}
 .task .from{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.task.done .from{display:inline-block;width:100%}
+.lsec .ledit{margin-top:0}.lsec .ledit .in{flex:1;min-width:0}
+.lsec .addq.fin{display:block;margin-top:6px;font-size:14px;text-decoration:underline}
 .addq{border:0;background:none;color:var(--muted);font-size:13.5px;text-align:left;padding:6px 0 2px;margin-top:auto}
 .dayv{max-width:760px;margin:0 auto;padding-top:8px}
 .dayv h4{font-size:11px;letter-spacing:.09em;color:var(--clay);margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
@@ -325,6 +328,10 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
       <div id="mo-thanks" class="mlist"></div>
       <h4>MEAL PREP <span id="mo-meals-note"></span></h4>
       <div id="mo-meals" class="mlist"></div>
+      <div id="mo-fin-wrap" hidden>
+        <h4>FINISHED THIS MONTH <span id="mo-fin-note"></span></h4>
+        <div id="mo-fin" class="mlist"></div>
+      </div>
       <div id="mo-ae-wrap" hidden>
         <h4>THE ALCOHOL EXPERIMENT <span id="mo-ae-note"></span></h4>
         <div id="mo-ae" class="mlist"></div>
@@ -359,6 +366,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
         <h4>THE ALCOHOL EXPERIMENT</h4>
         <textarea id="dl-alcohol" class="in" maxlength="4000" placeholder="Today's notes" aria-label="The Alcohol Experiment notes for this day"></textarea>
       </div>
+      <div id="dv-lists"></div>
       <h4>NOTES</h4>
       <textarea id="dv-note" class="in" maxlength="1000" placeholder="Anything to remember for this day" aria-label="Notes for this day"></textarea>
       <h4>PHOTOS <span id="dv-photo-count"></span></h4>
@@ -554,8 +562,8 @@ const weekStart = n => n - ((wd(n) - (settings.weekStart === "sun" ? 6 : 0) + 7)
 /* ---------- storage and sync ---------- */
 let KEY = "", settings = {...DEFAULTS}, entries = new Map(), pending = [], model = null, flushing = false, online = true, loadedOnce = false, view = "year", cursor = 0, trash = [], daily = new Map();
 const cacheName = () => "yag:" + KEY.slice(0, 10);
-function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending, trash, daily:[...daily], photos:[...photos], photoTrash})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
-function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; trash = c.trash || []; daily = new Map(c.daily || []); photos = new Map(c.photos || []); photoTrash = c.photoTrash || []; return true; } } catch (e) {} return false; }
+function saveCache(){ try { localStorage.setItem(cacheName(), JSON.stringify({settings, entries:[...entries.values()], pending, trash, daily:[...daily], photos:[...photos], photoTrash, items:[...items.values()], itemTrash})); localStorage.setItem("yag:key", KEY); } catch (e) {} }
+function loadCache(){ try { const c = JSON.parse(localStorage.getItem(cacheName()) || "null"); if (c){ settings = withDefaults(c.settings); entries = new Map(c.entries.map(e => [e.id, e])); pending = c.pending || []; trash = c.trash || []; daily = new Map(c.daily || []); photos = new Map(c.photos || []); photoTrash = c.photoTrash || []; items = new Map((c.items || []).map(i => [i.id, i])); itemTrash = c.itemTrash || []; return true; } } catch (e) {} return false; }
 async function rpc(fn, args){
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer " + SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(args)});
   if (!r.ok){ let msg = "error"; try { msg = (await r.json()).message || msg; } catch (e) {} const err = new Error(msg); err.server = true; throw err; }
@@ -568,21 +576,29 @@ function setStatus(){
   else if (!online){ s.textContent = "No internet. Showing what was last saved on this device."; s.className = "status warn"; }
   else { s.textContent = loadedOnce ? "All changes saved" : ""; s.className = "status"; }
 }
+// Running lists belong to the planner, not to one day, so the same list shows on every day page.
+const LISTS = [{key:"books", title:"BOOKS I'M READING", one:"Book", add:"Add a book", none:"No books on the go."},
+               {key:"shows", title:"MOVIES AND TV I'M WATCHING", one:"Movie or show", add:"Add a movie or show", none:"Nothing on the go."}];
+let items = new Map(), itemTrash = [], itemEdit = ""; const showDone = new Set();
 const DAILY = ["thanks", "exercise", "weight", "meals", "alcohol"], dailyOf = key => daily.get(key) || {};
 function applyOp(op){
   if (op.type === "save"){ entries.set(op.entry.id, op.entry); trash = trash.filter(t => t.id !== op.entry.id); }
   else if (op.type === "delete"){ const gone = entries.get(op.id); if (gone) trash = [{...gone, deleted:new Date().toISOString()}, ...trash.filter(t => t.id !== op.id)]; entries.delete(op.id); }
   else if (op.type === "daily"){ const d = {...dailyOf(op.day)}; if (op.value) d[op.field] = op.value; else delete d[op.field]; Object.keys(d).length ? daily.set(op.day, d) : daily.delete(op.day); }
+  else if (op.type === "item"){ items.set(op.item.id, op.item); itemTrash = itemTrash.filter(t => t.id !== op.item.id); }
+  else if (op.type === "item_delete"){ const g = items.get(op.id); if (g) itemTrash = [{...g, deleted:new Date().toISOString()}, ...itemTrash.filter(t => t.id !== op.id)]; items.delete(op.id); }
   else if (op.type === "caption"){ for (const list of photos.values()){ const p = list.find(x => x.id === op.id); if (p) p.caption = op.caption; } }
   else if (op.type === "settings") settings = withDefaults(op.settings);
 }
+let writes = 0;                                                     // counts every change made here, so a slow background refresh can tell it is out of date
 function queue(op){
   const keep = flushing ? 1 : 0;                                   // never touch the one being sent right now
   if (op.type === "settings") pending = pending.filter((p, i) => i < keep || p.type !== "settings");
   if (op.type === "save") pending = pending.filter((p, i) => i < keep || !(p.type === "save" && p.entry.id === op.entry.id));
+  if (op.type === "item") pending = pending.filter((p, i) => i < keep || !(p.type === "item" && p.item.id === op.item.id));
   if (op.type === "caption") pending = pending.filter((p, i) => i < keep || !(p.type === "caption" && p.id === op.id));
   if (op.type === "daily") pending = pending.filter((p, i) => i < keep || !(p.type === "daily" && p.day === op.day && p.field === op.field));
-  pending.push(op); applyOp(op); saveCache(); render(); setStatus(); flush();
+  writes++; pending.push(op); applyOp(op); saveCache(); render(); setStatus(); flush();
 }
 async function flush(){
   if (flushing) return; flushing = true;
@@ -591,6 +607,8 @@ async function flush(){
     try {
       if (op.type === "save") await rpc("yag_save_entry", {p_key:KEY, p_entry:op.entry});
       else if (op.type === "delete") await rpc("yag_delete_entry", {p_key:KEY, p_id:op.id});
+      else if (op.type === "item") await rpc("yag_save_item", {p_key:KEY, p_item:op.item});
+      else if (op.type === "item_delete") await rpc("yag_delete_item", {p_key:KEY, p_id:op.id});
       else if (op.type === "caption") await rpc("yag_set_photo_caption", {p_key:KEY, p_id:op.id, p_caption:op.caption});
       else if (op.type === "daily") await rpc("yag_save_daily", {p_key:KEY, p_day:op.day, p_field:op.field, p_value:op.value});
       else await rpc("yag_save_settings", {p_key:KEY, p_settings:op.settings});
@@ -607,12 +625,15 @@ async function flush(){
 let refreshing = false;
 async function refresh(){
   if (refreshing || pending.length) return; refreshing = true;
+  const seen = writes;
   try {
     const data = await rpc("yag_load", {p_key:KEY});
     online = true; loadedOnce = true;
+    if (seen !== writes || photoBusy){ refreshing = false; setStatus(); if (!pending.length && !photoBusy) setTimeout(refresh, 50); return; }   // something changed while this was loading: don't put the older copy on screen
     if (!photoBusy){ setPhotos(data.photo_list); photoTrash = data.deleted_photos || []; const live = new Set((data.photo_list || []).map(p => p.id)); for (const k of [...photoCache.keys()]) if (!live.has(k)) photoCache.delete(k); }
     if (!pending.length){
       settings = withDefaults(data.settings); daily = new Map(Object.entries(data.daily || {}));
+      items = new Map((data.items || []).map(i => [i.id, {id:i.id, list:i.list, text:i.text, done:!!i.done, done_at:i.done_at || null, created:i.created}])); itemTrash = data.deleted_items || [];
       entries = new Map((data.entries || []).map(e => [e.id, {id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, time:e.time || null, time_end:e.time_end || null, created:e.created, updated:e.updated}]));
       trash = (data.deleted || []).map(e => ({id:e.id, start:e.start, end:e.end || null, text:e.text, cat:e.cat || 0, yearly:!!e.yearly, kind:e.kind || "event", done:!!e.done, repeat:e.repeat || (e.yearly ? "yearly" : "none"), until:e.until || null, time:e.time || null, time_end:e.time_end || null, created:e.created, updated:e.updated, deleted:e.deleted}));
       if ($("trash-veil").classList.contains("open")) drawTrash();
@@ -755,6 +776,8 @@ function renderMonth(today){
   $("mo-thanks-note").textContent = thanks.length ? days(thanks.length) : ""; list("mo-thanks", thanks, "Nothing noted this month.");
   $("mo-meals-note").textContent = meals.length ? days(meals.length) : ""; list("mo-meals", meals, "No meal prep noted this month.");
   $("mo-ae-wrap").hidden = !settings.alcohol; $("mo-ae-note").textContent = ae.length ? days(ae.length) : ""; if (settings.alcohol) list("mo-ae", ae, "No notes this month.");
+  const fin = [...items.values()].filter(i => i.done && i.done_at && fromIso(i.done_at) >= first && fromIso(i.done_at) <= last).map(i => ({n:fromIso(i.done_at), text:((LISTS.find(l => l.key === i.list) || {}).one || "Finished") + ": " + i.text})).sort((a, b) => a.n - b.n);
+  $("mo-fin-wrap").hidden = !fin.length; $("mo-fin-note").textContent = fin.length ? String(fin.length) : ""; if (fin.length) list("mo-fin", fin, "");
 }
 function renderWeek(today){
   const ws = weekStart(cursor), we = ws + 6, a = parts(ws), b = parts(we);
@@ -844,7 +867,7 @@ async function addPhotos(files){
       let data = await shrink(take[i], 1400, 0.82);
       if (data.length > 1000000) data = await shrink(take[i], 1000, 0.7);
       const id = uuid(); await rpc("yag_add_photo", {p_key:KEY, p_day:key, p_id:id, p_b64:data.split(",")[1], p_caption:""});
-      photoCache.set(id, data); photos.set(key, [...photosOf(key), {id, caption:""}]); saved++;
+      photoCache.set(id, data); photos.set(key, [...photosOf(key), {id, caption:""}]); saved++; writes++;
     } catch (e) { if (e.message === "unreadable") unreadable++; else { failed = take.length - i; break; } }
   }
   photoBusy--; saveCache();
@@ -857,7 +880,7 @@ async function addPhotos(files){
 async function removePhoto(id, n){
   const key = iso(n), list = photosOf(key), i = list.findIndex(p => p.id === id); if (i < 0) return;
   const p = list[i], rest = list.filter(x => x.id !== id);
-  photoBusy++; rest.length ? photos.set(key, rest) : photos.delete(key); photoSay(n, "");
+  photoBusy++; writes++; rest.length ? photos.set(key, rest) : photos.delete(key); photoSay(n, "");
   try {
     await rpc("yag_remove_photo", {p_key:KEY, p_id:id});                                   // kept on the server, so it can come back
     photoTrash = [{id, day:key, caption:p.caption, deleted:new Date().toISOString()}, ...photoTrash.filter(x => x.id !== id)];
@@ -871,7 +894,7 @@ async function restorePhoto(id){
   const t = photoTrash.find(x => x.id === id); if (!t) return;
   photoBusy++;
   try {
-    await rpc("yag_restore_photo", {p_key:KEY, p_id:id});
+    await rpc("yag_restore_photo", {p_key:KEY, p_id:id}); writes++;
     photoTrash = photoTrash.filter(x => x.id !== id); if (!photosOf(t.day).some(x => x.id === id)) photos.set(t.day, [...photosOf(t.day), {id, caption:t.caption || ""}]);
   } catch (e) { showNote("Couldn't bring the photo back. Check your internet and try again."); }
   photoBusy--; saveCache(); render(); if ($("trash-veil").classList.contains("open")) drawTrash();
@@ -922,9 +945,50 @@ function renderDay(today){
   const note = $("dv-note");
   if (document.activeElement !== note || dayDrawn !== n) note.value = d.note ? d.note.text : "";   // never overwrite what is being typed
   if (dayDrawn !== n && photoNoteDay !== n) photoNote = "";
-  drawPhotos(n);
+  drawPhotos(n); drawLists();
   drawDaily(n);
   dayDrawn = n;
+}
+function itemRow(i){
+  if (itemEdit === i.id){                                   // renaming: a box with Save and Remove
+    const r = el("div", "inline ledit"), inp = el("input", "in"), ok = el("button", "btn primary", "Save"), rm = el("button", "btn danger", "Remove"); ok.type = rm.type = "button";
+    inp.type = "text"; inp.maxLength = 200; inp.value = i.text; inp.autocomplete = "off"; inp.enterKeyHint = "done"; inp.setAttribute("aria-label", "Rename " + i.text);
+    const leave = () => { itemEdit = ""; inp.blur(); };
+    const done = () => { const text = inp.value.trim().slice(0, 200); leave(); if (text && text !== i.text) queue({type:"item", item:{...i, text}}); else drawLists(); };
+    ok.onclick = done; inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); done(); } else if (e.key === "Escape"){ e.stopPropagation(); leave(); drawLists(); } });
+    rm.onclick = () => { leave(); queue({type:"item_delete", id:i.id}); showUndoFn("Removed \u201c" + i.text.slice(0, 40) + "\u201d", () => queue({type:"item", item:i})); };
+    r.append(inp, ok, rm); return r;
+  }
+  const r = el("div", "task" + (i.done ? " done" : "")), box = el("button", "box", i.done ? "\u2713" : ""), tx = el("button", "tx", i.text); box.type = tx.type = "button";
+  box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!i.done)); box.setAttribute("aria-label", (i.done ? "Finished: " : "Mark as finished: ") + i.text);
+  if (i.done && i.done_at){ const n = fromIso(i.done_at); if (n != null) tx.append(" ", el("small", "from", "finished " + parts(n).d + " " + MONTHS[parts(n).m - 1].slice(0, 3))); }
+  box.onclick = () => { queue({type:"item", item:{...i, done:!i.done, done_at: i.done ? null : iso(todayNum())}}); if (!i.done) showUndoFn("Finished \u201c" + i.text.slice(0, 40) + "\u201d", () => queue({type:"item", item:{...i, done:false, done_at:null}})); };
+  tx.onclick = () => { itemEdit = i.id; drawLists(); const inp = $("dv-lists").querySelector(".ledit input"); if (inp){ inp.focus(); inp.select(); } };
+  r.append(box, tx); return r;
+}
+function drawLists(){
+  const host = $("dv-lists");
+  if (!host.children.length) LISTS.forEach(L => {             // built once, so the "add" box is never wiped while typing
+    const sec = el("div", "lsec"), h = el("h4", "", L.title + " "), body = el("div", "stack lbody"), row = el("div", "inline"), inp = el("input", "in"), go = el("button", "btn primary", "Add"), more = el("button", "addq fin");
+    sec.dataset.list = L.key; h.append(el("span", "n")); go.type = more.type = "button";
+    inp.type = "text"; inp.maxLength = 200; inp.autocomplete = "off"; inp.enterKeyHint = "done"; inp.placeholder = L.add; inp.setAttribute("aria-label", L.add);
+    const add = () => { const text = inp.value.trim().slice(0, 200); if (!text) return inp.focus(); inp.value = ""; queue({type:"item", item:{id:uuid(), list:L.key, text, done:false, done_at:null, created:new Date().toISOString()}}); };
+    go.onclick = add; inp.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
+    more.onclick = () => { showDone.has(L.key) ? showDone.delete(L.key) : showDone.add(L.key); drawLists(); };
+    row.append(inp, go); sec.append(h, body, row, more); host.append(sec);
+  });
+  const byMade = (a, b) => (a.created || "") < (b.created || "") ? -1 : (a.created || "") > (b.created || "") ? 1 : 0;
+  LISTS.forEach(L => {
+    const sec = host.querySelector('[data-list="' + L.key + '"]'), body = sec.querySelector(".lbody"), more = sec.querySelector(".fin");
+    const all = [...items.values()].filter(i => i.list === L.key).sort(byMade), open = all.filter(i => !i.done), fin = all.filter(i => i.done).sort((a, b) => (a.done_at || "") > (b.done_at || "") ? -1 : (a.done_at || "") < (b.done_at || "") ? 1 : 0);
+    sec.querySelector("h4 .n").textContent = open.length ? String(open.length) : "";
+    more.hidden = !fin.length; more.textContent = showDone.has(L.key) ? "Hide finished" : "Show finished (" + fin.length + ")";
+    const ae = document.activeElement; if (ae && ae.tagName === "INPUT" && body.contains(ae)) return;       // mid-rename: leave the row alone
+    body.textContent = "";
+    if (!open.length) body.append(el("p", "empty", L.none));
+    open.forEach(i => body.append(itemRow(i)));
+    if (showDone.has(L.key)) fin.forEach(i => body.append(itemRow(i)));
+  });
 }
 function parseWeight(v){
   v = v.trim().replace(",", ".").replace(/\s*kg$/i, ""); if (!/^\d{2,3}(\.\d{1,2})?$/.test(v)) return null;
@@ -1081,8 +1145,13 @@ function showUndo(en){
 }
 function drawTrash(){
   const box = $("trash-list"); box.textContent = "";
-  if (!trash.length && !photoTrash.length) return box.append(el("p", "empty", "Nothing has been deleted in the last 30 days."));
+  if (!trash.length && !photoTrash.length && !itemTrash.length) return box.append(el("p", "empty", "Nothing has been deleted in the last 30 days."));
   const ago = t => { const d = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 86400000)); return d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"; };
+  itemTrash.forEach(t => {
+    const row = el("div", "gone item"), info = el("div"), b = el("button", "btn", "Restore"); b.type = "button";
+    info.append(el("strong", "", ((LISTS.find(l => l.key === t.list) || {}).one || "List item") + ": " + t.text), el("small", "", "from your lists \u00b7 removed " + ago(t.deleted)));
+    b.onclick = () => { const it = {...t}; delete it.deleted; queue({type:"item", item:it}); drawTrash(); }; row.append(info, b); box.append(row);
+  });
   photoTrash.forEach(t => {
     const row = el("div", "gone photo"), info = el("div"), n = fromIso(t.day), b = el("button", "btn", "Restore"); b.type = "button";
     info.append(el("strong", "", t.caption ? "Photo: " + t.caption : "Photo"), el("small", "", (n != null ? longDate(n) : "") + " \u00b7 photo \u00b7 removed " + ago(t.deleted)));
